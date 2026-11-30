@@ -103,10 +103,10 @@ export default async function ScheduleAdmin({ params }: { params: Promise<{ slug
 
       {weeks.length > 0 ? (
         <Card>
-          <CardHead title="Move the whole schedule" />
+          <CardHead title="Change a week's date" />
           <div className="grid gap-3 p-5">
-            <p className="muted text-[13px]">Entered the wrong dates? Set the right date for week {weeks[0].number}, which is the first night you bowl, including any handicap-setting weeks. Every other week moves by the same number of days, so the gaps between weeks stay as they are. Matchups, scores and standings don't change. Members get one notice.</p>
-            <ShiftWeeksForm action={shiftWeeksAction.bind(null, slug, season.id)} firstWeek={weeks[0].number} firstDate={weeks[0].date} lastWeek={weeks[weeks.length - 1].number} lastDate={weeks[weeks.length - 1].date} />
+            <p className="muted text-[13px]">Pick any week and its new date. By default every week after it moves by the same number of days, so the gaps between weeks stay as they are: skip a holiday and the rest of the season moves back, or fix a wrong start date by changing week {weeks[0].number}, the first night you bowl (handicap-setting weeks included). Choose &ldquo;only&rdquo; to move just that week. Matchups, scores and standings don&apos;t change. Members get one notice. Each week&apos;s card below also has its own date and status.</p>
+            <ShiftWeeksForm action={shiftWeeksAction.bind(null, slug, season.id)} weeks={weeks.map((w) => ({ number: w.number, date: w.date, name: w.phase === "playoff" ? (w.label || `Playoffs ${w.number - season.regularWeeks}`) : `Week ${w.number}` }))} />
           </div>
         </Card>
       ) : null}
@@ -117,7 +117,7 @@ export default async function ScheduleAdmin({ params }: { params: Promise<{ slug
           return (
             <Card key={w.id}>
               <CardHead title={`${w.phase === "playoff" ? "Playoffs" : "Week"} ${w.number} · ${formatDate(w.date, { weekday: "short", month: "short", day: "numeric" })}`} right={<>{partners && rs.length ? <WatchDrawButton matches={drawnShown(ctx, w.number)} week={w.number} label="Watch the draw" /> : null}{m.isSettingWeek(w.number) ? <Badge tone="info" title="Bowled scratch. Counts toward averages and handicaps, not the standings.">HANDICAP WEEK</Badge> : null}<Badge tone={w.status === "completed" ? "win" : w.status === "postponed" ? "warn" : "neutral"}>{w.status.replace("_", " ").toUpperCase()}</Badge><Link className="text-[var(--accent-text)]" href={`/l/${slug}/admin/scores?week=${w.number}`}>Scores →</Link></>} />
-              <details className="border-b border-line"><summary className="muted cursor-pointer px-5 py-2 text-[13px] hover:text-fg">Reschedule or change status</summary>
+              <details className="border-b border-line"><summary className="muted cursor-pointer px-5 py-2 text-[13px] hover:text-fg">Change this week&apos;s date or status</summary>
                 <div className="px-5 pb-3"><ActionForm action={updateWeekAction.bind(null, slug, season.id, w.number)} submit="Save week" className="flex flex-wrap items-end gap-2"><div className="field"><label htmlFor={`d${w.number}`}>Date</label><input id={`d${w.number}`} name="date" type="date" defaultValue={w.date} className="input !w-40" /></div><div className="field"><label htmlFor={`s${w.number}`}>Status</label><select id={`s${w.number}`} name="status" defaultValue={w.status} className="select !w-40"><option value="scheduled">Scheduled</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="postponed">Postponed</option></select></div></ActionForm></div>
               </details>
               {rs.length === 0 ? <p className="muted px-5 py-3 text-[13px]">No matchups.</p> : (

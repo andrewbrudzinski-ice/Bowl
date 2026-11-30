@@ -3,11 +3,13 @@ import { addDays, daysBetween, isIsoDate } from "@/domain/dates";
 import { computeStandings } from "@/domain/standings";
 import { createNextSeason, shiftSeasonDates, updateWeek } from "@/server/services/season";
 import { cfgWith } from "./helpers";
-import { join, mkWorld, model, playWeek, type World } from "./world";
+import { join, mkWorld, model, playWeek, weekMatchups, type World } from "./world";
 
 const weeksOf = (w: World, seasonId = w.seasonId) => w.store.read((db) => db.weeks.filter((x) => x.seasonId === seasonId).sort((a, b) => a.number - b.number).map((x) => ({ number: x.number, date: x.date, phase: x.phase })));
 const startOf = (w: World, seasonId = w.seasonId) => w.store.read((db) => db.seasons.find((s) => s.id === seasonId)!.startDate);
-const shift = (w: World, firstNight: string, actor = w.owner) => shiftSeasonDates(w.store, actor, w.leagueId, w.seasonId, { firstNight });
+type Opts = { week?: number; scope?: "from" | "only" };
+const shift = (w: World, date: string, opts: Opts = {}, actor = w.owner) => shiftSeasonDates(w.store, actor, w.leagueId, w.seasonId, { date, ...opts });
+const dates = async (w: World) => (await weeksOf(w)).map((x) => x.date);
 
 describe("date helpers", () => {
   it("accept real dates in a sensible range only", () => {
@@ -26,14 +28,14 @@ describe("date helpers", () => {
   });
 });
 
-describe("moving the whole schedule", () => {
+describe("changing a week's date", () => {
   it("puts week 1 on the new date and keeps every week a week apart", async () => {
     const w = await mkWorld({ teams: 2, perTeam: 2, weeks: 6 });
     const r = await shift(w, "2025-11-06"); // 2026-01-06 → two months earlier
     const weeks = await weeksOf(w);
     expect(weeks.map((x) => x.date)).toEqual(["2025-11-06", "2025-11-13", "2025-11-20", "2025-11-27", "2025-12-04", "2025-12-11"]);
     expect(await startOf(w)).toBe("2025-11-06");
-    expect(r).toEqual({ days: -61, weeks: 6, firstDate: "2025-11-06", lastDate: "2025-12-11" });
+    expect(r).toEqual({ days: -61, week: 1, scope: "from", weeks: 6, movedStart: true, firstDate: "2025-11-06", lastDate: "2025-12-11" });
   });
 
   it("can move the schedule later, too", async () => {
@@ -105,10 +107,10 @@ describe("moving the whole schedule", () => {
     const w = await mkWorld({ teams: 2, perTeam: 2, weeks: 3 });
     for (const role of ["scorekeeper", "bowler", "viewer"] as const) {
       const who = await join(w, role);
-      await expect(shift(w, "2026-02-03", who), role).rejects.toMatchObject({ code: "forbidden" });
+      await expect(shift(w, "2026-02-03", {}, who), role).rejects.toMatchObject({ code: "forbidden" });
     }
     const assistant = await join(w, "assistant");
-    await expect(shift(w, "2026-02-03", assistant)).resolves.toMatchObject({ days: 28 });
+    await expect(shift(w, "2026-02-03", {}, assistant)).resolves.toMatchObject({ days: 28 });
     expect(await startOf(w)).toBe("2026-02-03");
   });
 
@@ -123,6 +125,67 @@ describe("moving the whole schedule", () => {
   it("is invisible to people outside a private league", async () => {
     const w = await mkWorld({ teams: 2, perTeam: 2, weeks: 3 });
     const outsider = await (await import("./world")).mkUser(w.store, "outsider");
-    await expect(shift(w, "2026-02-03", outsider)).rejects.toMatchObject({ code: "not_found" });
+    await expect(shift(w, "2026-02-03", {}, outsider)).rejects.toMatchObject({ code: "not_found" });
+  });
+  it("moves a later week and every week after it, leaving earlier weeks and the season's start date alone", async () => {
+    const w = await mkWorld({ teams: 2, perTeam: 2, weeks: 6 });
+    const r = await shift(w, "2026-02-17", { week: 4 }); // week 4 was Jan 27: three weeks later, as if a few nights were skipped
+    expect(await dates(w)).toEqual(["2026-01-06", "2026-01-13", "2026-01-20", "2026-02-17", "2026-02-24", "2026-03-03"]);
+    expect(r).toEqual({ days: 21, week: 4, scope: "from", weeks: 3, movedStart: false, firstDate: "2026-02-17", lastDate: "2026-03-03" });
+    expect(await startOf(w)).toBe("2026-01-06"); // only moving the first week changes it
+  });
+
+  it("can move a later week earlier, with the weeks after it", async () => {
+    const w = await mkWorld({ teams: 2, perTeam: 2, weeks: 5 });
+    await shift(w, "2026-01-27", { week: 3 }); // week 3 was Jan 20
+    expect(await dates(w)).toEqual(["2026-01-06", "2026-01-13", "2026-01-27", "2026-02-03", "2026-02-10"]);
+  });
+
+  it("moves only one week when asked, and nothing else", async () => {
+    const w = await mkWorld({ teams: 2, perTeam: 2, weeks: 5 });
+    const r = await shift(w, "2026-02-03", { week: 2, scope: "only" }); // a make-up night after week 4
+    expect(await dates(w)).toEqual(["2026-01-06", "2026-02-03", "2026-01-20", "2026-01-27", "2026-02-03"]);
+    expect(r).toEqual({ days: 21, week: 2, scope: "only", weeks: 1, movedStart: false, firstDate: "2026-02-03", lastDate: "2026-02-03" });
+    expect(await startOf(w)).toBe("2026-01-06");
+  });
+
+  it("moves the season's start date when the first week is the one that moves, in either mode", async () => {
+    const w = await mkWorld({ teams: 2, perTeam: 2, weeks: 4 });
+    await shift(w, "2026-01-08", { week: 1, scope: "only" });
+    expect(await startOf(w)).toBe("2026-01-08");
+    expect((await dates(w))[1]).toBe("2026-01-13"); // later weeks untouched
+    await shift(w, "2026-01-15"); // week 1 is the default, and everything moves with it
+    expect(await startOf(w)).toBe("2026-01-15");
+    expect(await dates(w)).toEqual(["2026-01-15", "2026-01-20", "2026-01-27", "2026-02-03"]); // week 1 moved a week, and the rest with it
+  });
+
+  it("records one week's change as a reschedule, and several as one schedule move", async () => {
+    const w = await mkWorld({ teams: 2, perTeam: 2, weeks: 5 });
+    const viewer = await join(w, "viewer");
+    await shift(w, "2026-02-03", { week: 2, scope: "only" });
+    await shift(w, "2026-03-03", { week: 4 });
+    const audit = await w.store.read((db) => db.audit.filter((a) => a.leagueId === w.leagueId && /^(week\.rescheduled|season\.dates_shifted)$/.test(a.action)).map((a) => ({ action: a.action, note: a.note, before: a.before, after: a.after })));
+    expect(audit.map((a) => a.action)).toEqual(["week.rescheduled", "season.dates_shifted"]);
+    expect(audit[0]).toMatchObject({ before: { date: "2026-01-13" }, after: { date: "2026-02-03" } });
+    expect(audit[1].note).toBe("Moved week 4 and every week after it 35 days later");
+    expect((audit[1].before as { weeks: { number: number }[] }).weeks.map((x) => x.number)).toEqual([4, 5]);
+    const notes = await w.store.read((db) => db.notifications.filter((n) => n.userId === viewer.id && n.type === "schedule").map((n) => [n.title, n.body]));
+    expect(notes).toEqual([["Week 2 rescheduled", "Now 2026-02-03 (was 2026-01-13)."], ["Schedule moved", "Week 4 is now 2026-03-03, and every week after it moved 35 days later."]]);
+  });
+
+  it("refuses a week that doesn't exist, and a week that is already on that date", async () => {
+    const w = await mkWorld({ teams: 2, perTeam: 2, weeks: 4 });
+    await expect(shift(w, "2026-02-03", { week: 9 })).rejects.toMatchObject({ code: "not_found" });
+    await expect(shift(w, "2026-01-20", { week: 3 })).rejects.toMatchObject({ code: "validation", message: expect.stringContaining("Week 3 is already on that date") });
+    expect(await dates(w)).toEqual(["2026-01-06", "2026-01-13", "2026-01-20", "2026-01-27"]);
+  });
+
+  it("leaves results alone when a later week moves", async () => {
+    const w = await mkWorld({ teams: 4, perTeam: 3, weeks: 6 });
+    await playWeek(w, 1);
+    const before = computeStandings(await model(w)).rows;
+    await shift(w, "2026-02-10", { week: 3 });
+    expect(computeStandings(await model(w)).rows).toEqual(before);
+    expect((await weekMatchups(w, 1)).every((m) => m.state === "finalized")).toBe(true);
   });
 });

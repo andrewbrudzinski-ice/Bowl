@@ -269,39 +269,60 @@ export async function updateWeek(store: Store, actor: Actor, leagueId: Id, seaso
 }
 
 export interface ShiftSummary {
-  /** How many days every week moved: negative is earlier. */
+  /** How many days the moved weeks moved: negative is earlier. */
   days: number;
+  /** The week that was given the new date. */
+  week: number;
+  /** "from": that week and every later one moved together; "only": just that week. */
+  scope: "from" | "only";
+  /** How many weeks moved. */
   weeks: number;
+  /** Whether the season's first week moved, which moves the season's start date with it. */
+  movedStart: boolean;
+  /** The new dates of the first and last week that moved. */
   firstDate: string;
   lastDate: string;
 }
 
 /**
- * Moves the whole schedule so that the season's first week lands on `firstNight`. Every week (playoffs included) moves by the same number
- * of days, so the gaps between weeks stay as they are, including any week the commissioner moved or postponed by hand. Nothing but dates
- * changes: matchups, scores, results and standings are untouched. One audit entry and one notice cover the whole move.
+ * Gives a week a new date. By default (`scope` "from") that week and every later one (playoffs included) move by the same number of
+ * days, so the gaps between weeks stay as they are: it is how a skipped holiday pushes the rest of the season back, or a wrong start
+ * date is fixed. With `scope` "only" just that week moves. `week` defaults to the season's first week. Moving the first week also moves
+ * the season's start date. Nothing but dates changes: matchups, scores, results and standings are untouched. It is one audit entry and
+ * one notice either way.
  */
-export async function shiftSeasonDates(store: Store, actor: Actor, leagueId: Id, seasonId: Id, input: { firstNight: string }): Promise<ShiftSummary> {
-  if (!isIsoDate(input.firstNight)) throw invalid(`Use a real date between ${MIN_YEAR} and ${MAX_YEAR}, like 2026-01-13.`);
+export async function shiftSeasonDates(store: Store, actor: Actor, leagueId: Id, seasonId: Id, input: { date: string; week?: number; scope?: "from" | "only" }): Promise<ShiftSummary> {
+  if (!isIsoDate(input.date)) throw invalid(`Use a real date between ${MIN_YEAR} and ${MAX_YEAR}, like 2026-01-13.`);
+  const scope = input.scope === "only" ? "only" : "from";
   return store.transaction((db) => {
     requirePerm(db, actor, leagueId, "schedule.manage");
     const season = seasonIn(db, leagueId, seasonId);
-    const weeks = db.weeks.filter((w) => w.seasonId === seasonId).sort((a, b) => a.number - b.number);
-    if (weeks.length === 0) throw invalid("This season has no weeks yet.");
-    const days = daysBetween(weeks[0].date, input.firstNight);
-    if (days === 0) throw invalid(`Week ${weeks[0].number} is already on that date.`);
-    const before = { startDate: season.startDate, weeks: weeks.map((w) => ({ number: w.number, date: w.date })) };
-    for (const w of weeks) w.date = addDays(w.date, days);
-    season.startDate = input.firstNight;
-    const after = { startDate: season.startDate, weeks: weeks.map((w) => ({ number: w.number, date: w.date })) };
-    writeAudit(db, actor, { leagueId, seasonId, action: "season.dates_shifted", entityType: "season", entityId: seasonId, before, after, note: `Moved every week ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} ${days < 0 ? "earlier" : "later"}` });
+    const all = db.weeks.filter((w) => w.seasonId === seasonId).sort((a, b) => a.number - b.number);
+    if (all.length === 0) throw invalid("This season has no weeks yet.");
+    const target = input.week == null ? all[0] : all.find((w) => w.number === input.week);
+    if (!target) throw notFound("Week");
+    const days = daysBetween(target.date, input.date);
+    if (days === 0) throw invalid(`Week ${target.number} is already on that date.`);
+    const moving = scope === "only" ? [target] : all.filter((w) => w.number >= target.number);
+    const movedStart = moving.includes(all[0]);
+    const before = { startDate: season.startDate, weeks: moving.map((w) => ({ number: w.number, date: w.date })) };
+    const was = target.date;
+    for (const w of moving) w.date = addDays(w.date, days);
+    if (movedStart) season.startDate = all[0].date;
+    const after = { startDate: season.startDate, weeks: moving.map((w) => ({ number: w.number, date: w.date })) };
+    const n = Math.abs(days);
+    const by = `${n} day${n === 1 ? "" : "s"} ${days < 0 ? "earlier" : "later"}`;
     const league = leagueById(db, leagueId);
-    notifyMembers(db, {
-      leagueId, type: "schedule", title: "Schedule moved",
-      body: `Week ${weeks[0].number} is now ${input.firstNight}, and every week after it moved ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} ${days < 0 ? "earlier" : "later"}.`,
-      href: `/l/${league.slug}/schedule`, dedupeKey: `shifted:${seasonId}:${input.firstNight}`, exceptUserId: actor.id,
-    });
-    return { days, weeks: weeks.length, firstDate: weeks[0].date, lastDate: weeks[weeks.length - 1].date };
+    const href = `/l/${league.slug}/schedule`;
+    if (moving.length === 1) {
+      // One week: the same record and notice as changing it on its own card.
+      writeAudit(db, actor, { leagueId, seasonId, action: "week.rescheduled", entityType: "week", entityId: target.id, before: { date: was, ...(movedStart ? { startDate: before.startDate } : {}) }, after: { date: target.date, ...(movedStart ? { startDate: season.startDate } : {}) } });
+      notifyMembers(db, { leagueId, type: "schedule", title: `Week ${target.number} rescheduled`, body: `Now ${target.date} (was ${was}).`, href: `/l/${league.slug}/season/${season.slug}/week/${target.number}`, dedupeKey: `resched:${target.id}:${target.date}`, exceptUserId: actor.id });
+    } else {
+      writeAudit(db, actor, { leagueId, seasonId, action: "season.dates_shifted", entityType: "season", entityId: seasonId, before, after, note: movedStart ? `Moved every week ${by}` : `Moved week ${target.number} and every week after it ${by}` });
+      notifyMembers(db, { leagueId, type: "schedule", title: "Schedule moved", body: `Week ${target.number} is now ${target.date}, and every week after it moved ${by}.`, href, dedupeKey: `shifted:${seasonId}:${target.number}:${target.date}`, exceptUserId: actor.id });
+    }
+    return { days, week: target.number, scope, weeks: moving.length, movedStart, firstDate: moving[0].date, lastDate: moving[moving.length - 1].date };
   }, { leagueId });
 }
 
