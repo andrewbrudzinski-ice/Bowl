@@ -31,15 +31,24 @@ the number of weeks (0 for none, up to 12). It works for every format, not only 
 ## Dates: the first bowling night is week 1
 
 When a season is created, **First bowling night** is the date of week 1, which is the first handicap-setting week, not the date the
-standings start counting. If it was entered wrongly, Commissioner → Schedule → **Move the whole schedule** takes the correct date for
-week 1 and moves every week (playoffs included) by the same number of days. The gaps between weeks stay as they are, including weeks
-moved or postponed by hand. Only dates change: matchups, scores, results and standings are untouched. It also corrects the season's
-start date, writes one audit entry (`season.dates_shifted`, with the old and new dates), and sends members one notice. Moving the
-schedule back restores it exactly. Owners, commissioners and assistants can use it.
+standings start counting. Commissioner → Schedule → **Change a week's date** fixes a wrong date, or a week that moved, for **any** week:
+pick the week, give it its new date, and choose what moves.
+
+- **That week and every week after it** (the default): every one of them moves by the same number of days, playoffs included, so the gaps
+  between weeks stay as they are, including weeks moved or postponed by hand. Picking week 1 moves the whole schedule and corrects the
+  season's start date too. A skipped holiday is "pick the week after it, give it a date a week later".
+- **Only that week**: the other weeks stay where they are.
+
+A live preview says where the week and the last week land before anything is saved, and warns (without blocking) when the new date falls
+on or before the week before it, or, for a single week, on or after the week after it. Only dates change: matchups, scores, results and
+standings are untouched. One week changing writes `week.rescheduled` and a "Week N rescheduled" notice; several writes one
+`season.dates_shifted` audit entry (old and new dates) and one "Schedule moved" notice. Moving a week back restores it exactly. Owners,
+commissioners and assistants can use it. Each week's own card (**Change this week's date or status**) still changes just that week, with
+its status.
 
 ## Where it lives
 
-- `src/domain/dates.ts` and `shiftSeasonDates` in `src/server/services/season.ts` — moving the schedule; `src/components/shift-weeks-form.tsx` — the form with its live preview. Tests: `tests/shift-weeks.test.ts`.
+- `src/domain/dates.ts` and `shiftSeasonDates` in `src/server/services/season.ts` — changing a week's date (and the weeks after it); `src/components/shift-weeks-form.tsx` — the form with its live preview. Tests: `tests/shift-weeks.test.ts`.
 - `src/domain/config.ts` — the `handicapSetting` rules block, `settingWeekConfig` (the scratch version of the rules).
 - `src/domain/engine.ts` — `isSettingWeek`, and scoring those weeks scratch; `src/domain/standings.ts`, `stats.ts`, `awards.ts` — leaving
   them out of standings, streaks and matchup awards.

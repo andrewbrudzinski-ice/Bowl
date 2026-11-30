@@ -38,20 +38,48 @@ await Promise.all([page.waitForURL(/\/admin\?welcome=1/, { timeout: 15000 }), pa
 const slug = page.url().match(/\/l\/([^/]+)\//)[1];
 const L = `${BASE}/l/${slug}`;
 
-console.log("\n== a wrong start date: move the whole schedule ==");
+console.log("\n== changing a week's date ==");
 await page.goto(`${L}/admin/schedule`, { waitUntil: "networkidle" });
-ok((await page.getByText("Move the whole schedule").count()) > 0, "the schedule page offers to move the whole schedule");
-await page.fill("#firstNight", "2026-02-03");
-ok((await page.locator("#shift-preview", { hasText: /Week 1 would move from .* to Tue, Feb 3, 2026/ }).count()) === 1, "the preview shows where week 1 lands before anything is saved");
+ok((await page.getByText("Change a week's date").count()) > 0, "the schedule page lets you change any week's date");
+// A wrong start date: week 1 is the default, and everything moves with it.
+await page.fill("#shift-date", "2026-02-03");
+ok((await page.locator("#shift-preview", { hasText: /Week 1 would move from .* to Tue, Feb 3, 2026, and the \d+ weeks after it move with it/ }).count()) === 1, "the preview shows where week 1 and the weeks after it land before anything is saved");
 await page.getByRole("button", { name: "Move all weeks" }).click();
 await page.waitForSelector("text=/Moved all \\d+ weeks/", { timeout: 10000 });
 await page.reload({ waitUntil: "networkidle" });
 ok((await page.getByText(/^Week 1 · Tue, Feb 3$/).count()) === 1 && (await page.getByText(/^Week 2 · Tue, Feb 10$/).count()) === 1, "week 1 is on the new date and week 2 is still a week later");
 ok((await page.locator("#shift-preview", { hasText: /is on Tue, Feb 3, 2026 now/ }).count()) === 1, "the form now shows week 1 on the new date");
-await page.fill("#firstNight", "2026-02-03");
+await page.fill("#shift-date", "2026-02-03");
 await page.getByRole("button", { name: "Move all weeks" }).click();
 await page.waitForSelector("text=/already on that date/", { timeout: 10000 });
 ok(true, "moving to the date it is already on is refused with a clear message");
+// Any other week: it and every week after it move together.
+await page.reload({ waitUntil: "networkidle" });
+await page.selectOption("#shift-week", "3");
+ok((await page.inputValue("#shift-date")) === "2026-02-17", "picking week 3 shows week 3's own date");
+await page.fill("#shift-date", "2026-02-24");
+ok((await page.locator("#shift-preview", { hasText: /Week 3 would move from Tue, Feb 17, 2026 to Tue, Feb 24, 2026, and the \d+ weeks? after it move with it: every one moves 7 days later/ }).count()) === 1, "the preview says week 3 and the weeks after it move a week later");
+await page.getByRole("button", { name: "Change date" }).click();
+await page.waitForSelector("text=/Week 3 is now on 2026-02-24, and the \\d+ weeks? after it moved 7 days later/", { timeout: 10000 });
+await page.reload({ waitUntil: "networkidle" });
+ok((await page.getByText(/^Week 2 · Tue, Feb 10$/).count()) === 1 && (await page.getByText(/^Week 3 · Tue, Feb 24$/).count()) === 1 && (await page.getByText(/^Week 4 · Tue, Mar 3$/).count()) === 1, "week 2 stayed put, and week 3 and the weeks after it moved a week later");
+// Only one week.
+await page.selectOption("#shift-week", "4");
+await page.getByLabel("Only Week 4").check();
+await page.fill("#shift-date", "2026-03-04");
+ok((await page.locator("#shift-preview", { hasText: /Week 4 would move from .* to Wed, Mar 4, 2026. The other weeks stay where they are/ }).count()) === 1, "the preview says only week 4 moves");
+await page.getByRole("button", { name: "Change date" }).click();
+await page.waitForSelector("text=Week 4 is now on 2026-03-04.", { timeout: 10000 });
+await page.reload({ waitUntil: "networkidle" });
+ok((await page.getByText(/^Week 4 · Wed, Mar 4$/).count()) === 1 && (await page.getByText(/^Week 5 · Tue, Mar 10$/).count()) === 1, "only week 4 moved: week 5 is where it was");
+// A week's own card still changes just that week.
+const card2 = page.locator("section.card", { has: page.getByText(/^Week 2 · Tue, Feb 10$/) });
+await card2.getByText("Change this week's date or status").click();
+await card2.locator('input[name="date"]').fill("2026-02-11");
+await card2.getByRole("button", { name: "Save week" }).click();
+await page.waitForSelector("text=Week 2 updated.", { timeout: 10000 });
+await page.reload({ waitUntil: "networkidle" });
+ok((await page.getByText(/^Week 2 · Wed, Feb 11$/).count()) === 1, "a week's own card still changes just that week's date");
 
 await page.goto(`${L}/admin/roster`, { waitUntil: "networkidle" });
 for (const [i, n] of ["Alex Rivera", "Sam Chen", "Jordan Blake", "Taylor Nguyen", "Casey Morgan", "Riley Patel", "Jamie Okafor", "Morgan Reyes"].entries()) {

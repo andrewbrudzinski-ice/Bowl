@@ -98,9 +98,13 @@ export async function updateWeekAction(slug: string, seasonId: string, weekNumbe
 export async function shiftWeeksAction(slug: string, seasonId: string, _: ActionState, fd: FormData) {
   return run(async () => {
     const a = await requireActor();
-    const r = await S.shiftSeasonDates(getStore(), a, await lid(slug), seasonId, { firstNight: str(fd, "firstNight") });
+    const r = await S.shiftSeasonDates(getStore(), a, await lid(slug), seasonId, { date: str(fd, "date"), week: Number(str(fd, "week")) || undefined, scope: str(fd, "scope") === "only" ? "only" : "from" });
     const n = Math.abs(r.days);
-    return done(slug, `Moved all ${r.weeks} weeks ${n} day${n === 1 ? "" : "s"} ${r.days < 0 ? "earlier" : "later"}. They now run ${r.firstDate} to ${r.lastDate}. Members are notified.`);
+    const by = `${n} day${n === 1 ? "" : "s"} ${r.days < 0 ? "earlier" : "later"}`;
+    const msg = r.weeks === 1 ? `Week ${r.week} is now on ${r.firstDate}.`
+      : r.movedStart ? `Moved all ${r.weeks} weeks ${by}. They now run ${r.firstDate} to ${r.lastDate}.`
+      : `Week ${r.week} is now on ${r.firstDate}, and the ${r.weeks - 1} week${r.weeks === 2 ? "" : "s"} after it moved ${by} with it (the last is ${r.lastDate}).`;
+    return done(slug, `${msg} Members are notified.`);
   });
 }
 export async function playoffBracketAction(slug: string, seasonId: string, force: boolean): Promise<ActionState> {
