@@ -7,7 +7,7 @@ import { buildRecordBook, recordsBrokenInWeek } from "@/domain/records";
 import { Scoreboard } from "@/components/scoreboard";
 import { ShareBar } from "@/components/share-bar";
 import { StandingsTable } from "@/components/standings-table";
-import { Badge, Card, CardHead, EmptyState } from "@/components/ui";
+import { BackLink, Badge, Card, CardHead, EmptyState } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 import { drawnShown, formatDate, participant, recordsEntering, shareHref, standingsRows } from "@/server/views";
 import { WatchDrawButton } from "@/components/draw-reveal";
@@ -57,6 +57,7 @@ export default async function WeekPage({ params }: { params: Promise<{ slug: str
         </div>
       </div>
       <div>
+        <BackLink href={`/l/${slug}/schedule${sq ? `?season=${sq}` : ""}`}>All weeks</BackLink>
         <div className="eyebrow">{ctx.season.name}{week.phase === "playoff" ? " · Playoffs" : ""}</div>
         <h1 className="h-page mt-1">Week {wk} <span className="muted font-medium">· {formatDate(week.date, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</span></h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -65,6 +66,7 @@ export default async function WeekPage({ params }: { params: Promise<{ slug: str
           {week.label ? <span className="muted text-[13px]">{week.label}</span> : null}
           {shown.length ? <WatchDrawButton matches={shown} week={wk} /> : null}
         </div>
+        {ctx.model!.isSettingWeek(wk) ? <p className="muted mt-2 text-[13px]">Handicap week: bowled scratch. These scores set averages and handicaps but don't count in the standings.</p> : null}
       </div>
 
       <nav className="pill-nav" aria-label="Weeks">
@@ -72,7 +74,7 @@ export default async function WeekPage({ params }: { params: Promise<{ slug: str
       </nav>
 
       {results.length === 0 ? (
-        <Card><EmptyState title="No matchups scheduled this week">{ctx.can("schedule.manage") ? <>Add matchups or generate a schedule in <Link className="underline" href={`/l/${slug}/admin/schedule`}>Commissioner → Schedule</Link>.</> : "Check back after the commissioner publishes the schedule."}</EmptyState></Card>
+        <Card><EmptyState title="No matchups scheduled this week">{ctx.can("schedule.manage") ? <>Add matchups or generate a schedule in <Link className="underline" href={`/l/${slug}/admin/schedule`}>Manage league → Schedule</Link>.</> : <>Check back after the commissioner publishes the schedule, or head back to the <Link className="underline" href={`/l/${slug}/schedule${sq ? `?season=${sq}` : ""}`}>full schedule</Link>.</>}</EmptyState></Card>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
           {results.map((r) => <Scoreboard key={r.matchup.id} r={r} a={participant(ctx, r.a.participantId, kind, sq)} b={r.b ? participant(ctx, r.b.participantId, kind, sq) : undefined} recA={rec.get(r.a.participantId)} recB={r.b ? rec.get(r.b.participantId) : undefined} href={`/l/${slug}/matchup/${r.matchup.id}`} />)}
@@ -83,7 +85,7 @@ export default async function WeekPage({ params }: { params: Promise<{ slug: str
         <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
           <Card>
             <CardHead title="Week highlights" />
-            {recap.headlines.length === 0 && awards.length === 0 ? <EmptyState title="Nothing standout" /> : (
+            {recap.headlines.length === 0 && awards.length === 0 ? <EmptyState title="Nothing standout">No records or headline performances this week. <Link className="underline" href={`/l/${slug}/stats?tab=records${sq ? `&season=${sq}` : ""}`}>Browse the record book</Link>.</EmptyState> : (
               <ul className="grid gap-2 p-5 text-[14px]">
                 {recap.headlines.map((h, i) => <li key={i} className="flex gap-2"><span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden />{h.text}</li>)}
                 {records.map((x, i) => <li key={`r${i}`} className="flex gap-2"><span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-warn" aria-hidden /><span><b>{x.kind === "new" ? "New record" : "Record tied"}:</b> {x.item.title} — {x.event.holderName}, {x.event.detail}{x.kind === "tied" ? " (matches the standing mark)" : ""}</span></li>)}
@@ -92,7 +94,7 @@ export default async function WeekPage({ params }: { params: Promise<{ slug: str
           </Card>
           <Card>
             <CardHead title="Week awards" right={<Link className="text-[var(--accent-text)]" href={`/l/${slug}/stats?tab=awards`}>All awards →</Link>} />
-            {awards.length === 0 ? <EmptyState title="No awards calculated" /> : (
+            {awards.length === 0 ? <EmptyState title="No awards calculated">Awards need enough finalized scores to qualify. See <Link className="underline" href={`/l/${slug}/stats?tab=awards${sq ? `&season=${sq}` : ""}`}>all awards</Link> for the season.</EmptyState> : (
               <ul className="divide-y divide-line">{awards.map((a) => (
                 <li key={a.id} className="px-5 py-2.5"><div className="eyebrow">{a.name}</div><div className="text-[14px] font-semibold">{a.winners.map((w) => w.name).join(", ")}</div><div className="muted text-[13px]">{a.winners[0].detail}</div></li>
               ))}</ul>

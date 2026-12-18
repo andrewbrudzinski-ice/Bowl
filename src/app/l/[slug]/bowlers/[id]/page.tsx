@@ -10,7 +10,7 @@ import { bowlerSeasonStats } from "@/domain/stats";
 import { Trend } from "@/components/charts";
 import { chartColor } from "@/components/chart-colors";
 import { ShareBar } from "@/components/share-bar";
-import { Avatar, Badge, Card, CardHead, EmptyState, KV, Stat, Tabs } from "@/components/ui";
+import { Avatar, BackLink, Badge, Card, CardHead, EmptyState, KV, Stat, Tabs } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 import { allModels, formatDate, participant, shareHref } from "@/server/views";
 import { seasonParam } from "@/components/links";
@@ -53,6 +53,8 @@ export default async function BowlerProfile({ params, searchParams }: { params: 
 
   return (
     <div className="grid gap-6 md:gap-8">
+      <div>
+      <BackLink href={`/l/${slug}/bowlers${sq ? `?season=${sq}` : ""}`}>Bowlers</BackLink>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-4">
           <Avatar name={bowler.name} color={bowler.avatarColor} url={bowler.avatarUrl} size={64} />
@@ -68,6 +70,7 @@ export default async function BowlerProfile({ params, searchParams }: { params: 
           </div>
         </div>
         <ShareBar path={share.path} title={`${bowler.name} — ${ctx.league.name}`} note={share.note} />
+      </div>
       </div>
 
       <Tabs current={career ? "career" : "season"} items={[{ key: "season", label: ctx.season.name, href: `${base}${sq ? `?season=${sq}` : ""}` }, { key: "career", label: "Career", href: `${base}?view=career` }]} />
@@ -92,7 +95,7 @@ export default async function BowlerProfile({ params, searchParams }: { params: 
             )}
           </Card>
           <Card>
-            <CardHead title="Records held" right={<Link className="text-[var(--accent-text)]" href={`/l/${slug}/stats?tab=records`}>Record book →</Link>} />
+            <CardHead title="Records held" right={<Link className="text-[var(--accent-text)]" href={`/l/${slug}/stats?tab=records`}>Records →</Link>} />
             {myRecords.length === 0 ? <EmptyState title="No league records held" /> : <ul className="divide-y divide-line">{myRecords.map((r) => <li key={r.key} className="flex justify-between gap-3 px-5 py-2 text-[13px]"><span>{r.title}{r.holders.length > 1 ? <span className="muted"> (tied)</span> : null}</span><span className="num font-semibold">{r.holders.find((h) => h.holderId === id)?.detail}</span></li>)}</ul>}
           </Card>
         </>

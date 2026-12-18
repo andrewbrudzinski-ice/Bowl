@@ -4,7 +4,7 @@ The page a league hands out before each night: what happened last week, where ev
 handicaps they will use, and every bowler's average and handicap with how they changed. It is built from the season's finalized scores,
 so it is always current. Nothing is stored and there is nothing to set up.
 
-Open it from **Weekly sheet** in the league menu (under *More*), from the **Week N sheet** button on the league home page, or from any
+Open it from **Score sheet (print)** in the league menu (*More* → *Print*), from the **Print week N score sheet** button on the league home page, or from any
 week page. Use the week picker or the previous/next buttons to open the sheet for any week. Like the rest of the league, the sheet is
 visible to whoever can view the league (members, and guests of public or unlisted leagues).
 

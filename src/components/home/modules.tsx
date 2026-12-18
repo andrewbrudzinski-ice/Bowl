@@ -34,7 +34,7 @@ export function StandingsModule({ ctx }: { ctx: LeagueCtx }) {
     <Card>
       <CardHead title="Standings" icon={<Trophy size={16} className="text-faint" />} right={<Link className="text-[var(--accent-text)]" href={`/l/${ctx.league.slug}/standings`}>Full table →</Link>} />
       {rows.length === 0 ? (
-        <EmptyState title={ctx.cfg.partners?.enabled ? "No bowlers yet" : "No teams yet"}>{ctx.cfg.partners?.enabled ? "Add your bowlers, then draw each week's partners from the Commissioner area." : "Add teams and bowlers, then generate a schedule from the Commissioner area."}</EmptyState>
+        <EmptyState title={ctx.cfg.partners?.enabled ? "No bowlers yet" : "No teams yet"}>{ctx.cfg.partners?.enabled ? "Add your bowlers, then draw each week's partners from the league admin area." : "Add teams and bowlers, then generate a schedule from the league admin area."}</EmptyState>
       ) : !played ? (
         <EmptyState title={m.data.weeks.some((w) => m.isSettingWeek(w.number)) ? "Standings begin after the handicap-setting weeks" : "Standings begin after the first finalized week"}>{m.data.weeks.some((w) => m.isSettingWeek(w.number)) ? "The first weeks are bowled scratch to set handicaps and don't count here." : "Official standings only count finalized results."}</EmptyState>
       ) : (
@@ -59,7 +59,7 @@ export function MatchupsModule({ ctx }: { ctx: LeagueCtx }) {
     <Card>
       <CardHead title="Up next" sub={week ? `Week ${wk}${week.date ? ` · ${formatDate(week.date, { weekday: "short", month: "short", day: "numeric" })}` : ""}` : undefined} icon={<CalendarClock size={16} className="text-faint" />} right={<>{shown.length ? <WatchDrawButton matches={shown} week={wk} label="Watch the draw" /> : null}<Link className="text-[var(--accent-text)]" href={`/l/${ctx.league.slug}/schedule`}>Schedule →</Link></>} />
       {results.length === 0 ? (
-        <EmptyState title="No upcoming matchups">{m.results.length ? (ctx.cfg.partners?.enabled ? "This week's matches are final. Next week's partners will be drawn before bowling." : "Every scheduled matchup has been finalized.") : ctx.can("schedule.manage") ? (ctx.cfg.partners?.enabled ? "Draw this week's partners in Commissioner → Schedule." : "Generate a schedule in Commissioner → Schedule.") : (ctx.cfg.partners?.enabled ? "This week's partners haven't been drawn yet." : "The commissioner hasn't published a schedule yet.")}</EmptyState>
+        <EmptyState title="No upcoming matchups">{m.results.length ? (ctx.cfg.partners?.enabled ? "This week's matches are final. Next week's partners will be drawn before bowling." : "Every scheduled matchup has been finalized.") : ctx.can("schedule.manage") ? (ctx.cfg.partners?.enabled ? "Draw this week's partners in Manage league → Schedule." : "Generate a schedule in Manage league → Schedule.") : (ctx.cfg.partners?.enabled ? "This week's partners haven't been drawn yet." : "The commissioner hasn't published a schedule yet.")}</EmptyState>
       ) : (
         <div className="grid gap-5 p-5 md:grid-cols-2 xl:grid-cols-3">
           {results.map((r) => (
@@ -102,7 +102,7 @@ export async function NewsModule({ ctx }: { ctx: LeagueCtx }) {
     <Card>
       <CardHead title="League news" icon={<Megaphone size={16} className="text-faint" />} right={<Link className="text-[var(--accent-text)]" href={`/l/${ctx.league.slug}/news`}>Archive →</Link>} />
       {items.length === 0 ? (
-        <EmptyState title="No announcements yet">{ctx.can("announcements.post") ? "Post dates, schedule changes and recaps from Commissioner → News." : "Commissioner announcements will show up here."}</EmptyState>
+        <EmptyState title="No announcements yet">{ctx.can("announcements.post") ? "Post dates, schedule changes and recaps from Manage league → News." : "Commissioner announcements will show up here."}</EmptyState>
       ) : (
         <ul className="divide-y divide-line">
           {items.map((a) => (
@@ -217,7 +217,7 @@ export async function RecordsModule({ ctx }: { ctx: LeagueCtx }) {
   if (leagueAvg != null) tiles.push({ label: "League scoring average", value: fmt1(leagueAvg), sub: `${allGames} games bowled` });
   return (
     <Card>
-      <CardHead title="Season highlights" icon={<Trophy size={16} className="text-faint" />} right={<Link className="text-[var(--accent-text)]" href={`/l/${ctx.league.slug}/stats?tab=records`}>Record book →</Link>} />
+      <CardHead title="Season highlights" icon={<Trophy size={16} className="text-faint" />} right={<Link className="text-[var(--accent-text)]" href={`/l/${ctx.league.slug}/stats?tab=records`}>Records →</Link>} />
       {tiles.length === 0 ? (
         <EmptyState title="Highlights appear as results come in">Highest game, biggest win and closest matchup are calculated from finalized scores only.</EmptyState>
       ) : (

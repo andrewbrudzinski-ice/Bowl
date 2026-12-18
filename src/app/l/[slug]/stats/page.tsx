@@ -10,40 +10,43 @@ import { Trend } from "@/components/charts";
 import { chartColor } from "@/components/chart-colors";
 import { seasonParam } from "@/components/links";
 import { ShareBar } from "@/components/share-bar";
-import { Alert, Avatar, Badge, Card, CardHead, EmptyState, PageHeader, Tabs } from "@/components/ui";
+import { Alert, Avatar, Badge, Card, CardHead, EmptyState, PageHeader, Tabs, NoSeason } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 import { getStore } from "@/server/db";
 import { allModels, formatDate, shareHref } from "@/server/views";
 
-export const metadata = { title: "Statistics & Records" };
+/** Header cells that carry a longer label wrap instead of widening the table. */
+const WRAP = "!whitespace-normal !min-w-[5.5rem]";
+
+export const metadata = { title: "Stats & records" };
 
 export default async function Stats({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ season?: string; tab?: string; q?: string; cat?: string; team?: string; week?: string; scope?: string }> }) {
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await getLeagueCtx(slug, sp.season);
-  if (!ctx.model || !ctx.season) return <Card><EmptyState title="No season yet" /></Card>;
+  if (!ctx.model || !ctx.season) return <NoSeason slug={slug} canManage={ctx.can("season.manage")} what="Stats and records are calculated from a season's scores." />;
   const m = ctx.model;
   const sq = seasonParam(ctx);
-  const tab = sp.tab ?? "leaders";
+  // Insights used to be its own tab; old links land on Trends, which now holds both.
+  const tab = sp.tab === "insights" ? "trends" : sp.tab ?? "leaders";
   const qs = (extra: Record<string, string>) => `?${new URLSearchParams({ ...(sq ? { season: sq } : {}), ...extra }).toString()}`;
   const base = `/l/${slug}/stats`;
   const share = shareHref(ctx, `${base}${qs({ tab })}`);
   const tabs = [
     { key: "leaders", label: "Leaders", href: base + qs({}) }, { key: "awards", label: "Awards", href: base + qs({ tab: "awards" }) },
-    { key: "records", label: "Record book", href: base + qs({ tab: "records" }) }, { key: "insights", label: "Insights", href: base + qs({ tab: "insights" }) }, { key: "trends", label: "Trends", href: base + qs({ tab: "trends" }) },
+    { key: "records", label: "Records", href: base + qs({ tab: "records" }) }, { key: "trends", label: "Trends", href: base + qs({ tab: "trends" }) },
   ];
   const stats = bowlerSeasonStats(m);
   const hasData = stats.some((s) => s.games > 0);
 
   return (
     <div>
-      <PageHeader title="Statistics & records" eyebrow={ctx.season.name} sub="Every number comes from finalized scores. Scratch and handicap-adjusted figures are always labelled separately." actions={<ShareBar path={share.path} title={`${ctx.league.name} stats`} note={share.note} />} />
+      <PageHeader title="Stats & records" eyebrow={ctx.season.name} sub="Every number comes from finalized scores. Scratch and handicap-adjusted figures are always labelled separately." actions={<ShareBar path={share.path} title={`${ctx.league.name} stats`} note={share.note} />} />
       <Tabs items={tabs} current={tab} />
       {tab === "leaders" ? <Leaders ctx={ctx} stats={stats} team={sp.team} hasData={hasData} slug={slug} sq={sq} /> : null}
       {tab === "awards" ? <Awards ctx={ctx} week={sp.week ? Number(sp.week) : undefined} slug={slug} sq={sq} /> : null}
       {tab === "records" ? <Records ctx={ctx} q={sp.q} cat={sp.cat} slug={slug} sq={sq} scope={sp.scope} /> : null}
-      {tab === "insights" ? <Insights ctx={ctx} /> : null}
-      {tab === "trends" ? <Trends ctx={ctx} stats={stats} /> : null}
+      {tab === "trends" ? <Trends ctx={ctx} stats={stats} slug={slug} sq={sq} /> : null}
     </div>
   );
 }
@@ -55,7 +58,7 @@ function Leaders({ ctx, stats, team, hasData, slug, sq }: { ctx: Awaited<ReturnT
   const rows = stats.filter((s) => s.games > 0 && (!team || s.teamId === team)).sort((a, b) => (b.average ?? 0) - (a.average ?? 0));
   const teamNights = collectTeamNights(m);
   const teams = m.data.teams.filter((t) => teamNights.some((n) => n.teamId === t.id)).map((t) => { const ns = teamNights.filter((n) => n.teamId === t.id); return { t, hg: Math.max(...ns.flatMap((n) => n.gameScratch)), hs: Math.max(...ns.map((n) => n.scratchSeries)), hga: Math.max(...ns.flatMap((n) => n.gameAdjusted)), hsa: Math.max(...ns.map((n) => n.adjustedSeries)) }; });
-  if (!hasData) return <Card><EmptyState title="No finalized scores yet">Leaders and totals appear after the first week is finalized.</EmptyState></Card>;
+  if (!hasData) return <Card><EmptyState title="No finalized scores yet" action={<Link className="btn" href={`/l/${slug}/schedule${sq ? `?season=${sq}` : ""}`}>See the schedule</Link>}>Leaders and totals appear after the first week is finalized.</EmptyState></Card>;
   return (
     <div className="grid gap-6 md:gap-8">
       {!usesPartners(ctx.cfg) ? (
@@ -67,16 +70,16 @@ function Leaders({ ctx, stats, team, hasData, slug, sq }: { ctx: Awaited<ReturnT
       ) : null}
       <Card>
         <CardHead title="Bowler leaderboard" right={<span className="muted">Bowlers with fewer than {min} games are marked “prov.”</span>} />
-        <div className="tbl-wrap"><table className="tbl tbl-sticky"><thead><tr><th scope="col">Bowler</th><th scope="col">Avg</th><th scope="col">Gms</th><th scope="col">Pins</th><th scope="col" title="Highest scratch game">HG</th><th scope="col" title="Highest scratch series">HS</th>{hd ? <th scope="col" title="Highest handicap-adjusted game">HG+H</th> : null}{hd ? <th scope="col" title="Highest handicap-adjusted series">HS+H</th> : null}<th scope="col" title="Standard deviation of game scores; lower is steadier">σ</th></tr></thead>
+        <div className="tbl-wrap"><table className="tbl tbl-sticky"><thead><tr><th scope="col">Bowler</th><th scope="col">Avg</th><th scope="col">Games</th><th scope="col">Pins</th><th scope="col" className={WRAP}>High game</th><th scope="col" className={WRAP}>High series</th>{hd ? <th scope="col" className={WRAP}>High game (with handicap)</th> : null}{hd ? <th scope="col" className={WRAP}>High series (with handicap)</th> : null}<th scope="col" className={WRAP} title="Standard deviation of game scores; lower is steadier">Consistency (σ)</th></tr></thead>
           <tbody>{rows.map((s, i) => { const b = m.bowlerById.get(s.bowlerId)!; return <tr key={s.bowlerId}><td><Link href={`/l/${slug}/bowlers/${s.bowlerId}${sq ? `?season=${sq}` : ""}`} className="flex min-w-[160px] items-center gap-2 hover:underline"><span className="rank">{i + 1}</span><Avatar name={b.name} color={b.avatarColor} url={b.avatarUrl} size={22} /><span className="truncate font-semibold">{b.name}</span>{s.games < min ? <span className="badge" title={`Fewer than ${min} games`}>PROV.</span> : null}</Link></td><td className="score">{fmt1(s.average)}</td><td className="num">{s.games}</td><td className="num">{s.pins.toLocaleString()}</td><td className="num">{s.highGame?.scratch ?? "—"}</td><td className="num">{s.highSeries?.scratch ?? "—"}</td>{hd ? <td className="num">{s.highGameAdj?.adjusted ?? "—"}</td> : null}{hd ? <td className="num">{s.highSeriesAdj?.adjusted ?? "—"}</td> : null}<td className="num">{s.stdDev == null ? "—" : s.stdDev.toFixed(1)}</td></tr>; })}</tbody></table></div>
       </Card>
       {ctx.cfg.format !== "individual" && !usesPartners(ctx.cfg) ? (
         <Card><CardHead title="Team highs" />
-          <div className="tbl-wrap"><table className="tbl"><thead><tr><th scope="col">Team</th><th scope="col">High game</th><th scope="col">High series</th>{hd ? <th scope="col">HG+H</th> : null}{hd ? <th scope="col">HS+H</th> : null}</tr></thead>
+          <div className="tbl-wrap"><table className="tbl"><thead><tr><th scope="col">Team</th><th scope="col">High game</th><th scope="col">High series</th>{hd ? <th scope="col" className={WRAP}>High game (with handicap)</th> : null}{hd ? <th scope="col" className={WRAP}>High series (with handicap)</th> : null}</tr></thead>
             <tbody>{[...teams].sort((a, b) => b.hs - a.hs).map(({ t, hg, hs, hga, hsa }) => <tr key={t.id}><td><Link className="font-semibold hover:underline" href={`/l/${slug}/teams/${t.id}${sq ? `?season=${sq}` : ""}`}>{t.name}</Link></td><td className="num">{hg}</td><td className="num">{hs}</td>{hd ? <td className="num">{hga}</td> : null}{hd ? <td className="num">{hsa}</td> : null}</tr>)}</tbody></table></div>
         </Card>
       ) : null}
-      <Card><CardHead title="How these are calculated" /><ul className="muted list-disc px-8 py-3 text-[13px]"><li><b className="text-fg">Average</b>: total scratch pins ÷ games bowled. Blind and absent scores are excluded.</li><li><b className="text-fg">High series</b>: best total of a full night's games.</li><li><b className="text-fg">Handicap-adjusted</b> figures add the handicap in force that night; scratch figures never include handicap.</li><li><b className="text-fg">σ (consistency)</b>: sample standard deviation of game scores.</li></ul></Card>
+      <Card><CardHead title="How these are calculated" /><ul className="muted list-disc px-8 py-3 text-[13px]"><li><b className="text-fg">Average</b>: total scratch pins ÷ games bowled. Blind and absent scores are excluded.</li><li><b className="text-fg">High series</b>: best total of a full night's games.</li><li><b className="text-fg">Handicap-adjusted</b> figures add the handicap in force that night; scratch figures never include handicap.</li><li><b className="text-fg">Consistency (σ)</b>: sample standard deviation of game scores.</li></ul></Card>
     </div>
   );
 }
@@ -158,22 +161,19 @@ async function Records({ ctx, q, cat, slug, sq, scope }: { ctx: Awaited<ReturnTy
   );
 }
 
-function Insights({ ctx }: { ctx: Awaited<ReturnType<typeof getLeagueCtx>> }) {
+function Trends({ ctx, stats, slug, sq }: { ctx: Awaited<ReturnType<typeof getLeagueCtx>>; stats: ReturnType<typeof bowlerSeasonStats>; slug: string; sq: string | null }) {
   const ins = generateInsights(ctx.model!);
-  return (
-    <Card>
+  const insights = (
+    <Card className="lg:col-span-2">
       <CardHead title="Statistical insights" />
-      {ins.length === 0 ? <EmptyState title="Nothing notable yet">Insights are only generated when the recorded numbers support them — no predictions.</EmptyState> : (
+      {ins.length === 0 ? <EmptyState title="Nothing notable yet">Insights are only generated when the recorded numbers support them, with no predictions. They appear after a few finalized weeks.</EmptyState> : (
         <ul className="divide-y divide-line">{ins.map((i) => <li key={i.id} className="px-5 py-3"><div className="text-[14px] font-medium">{i.text}</div><ul className="muted mt-1 list-disc pl-4 text-[13px]">{i.support.map((s, k) => <li key={k} className="num">{s}</li>)}</ul></li>)}</ul>
       )}
     </Card>
   );
-}
-
-function Trends({ ctx, stats }: { ctx: Awaited<ReturnType<typeof getLeagueCtx>>; stats: ReturnType<typeof bowlerSeasonStats> }) {
   const m = ctx.model!;
   const weeks = [...new Set(m.results.filter((r) => r.official && !r.isBye).map((r) => r.weekNumber))].sort((a, b) => a - b);
-  if (!weeks.length) return <Card><EmptyState title="No trends yet" /></Card>;
+  if (!weeks.length) return <div className="grid gap-6">{insights}<Card><EmptyState title="No trends yet" action={<Link className="btn" href={`/l/${slug}/schedule${sq ? `?season=${sq}` : ""}`}>See the schedule</Link>}>Charts appear after the first week is finalized.</EmptyState></Card></div>;
   const nights = stats.flatMap((s) => s.nightsLog);
   const scoring = weeks.map((w) => { const ns = nights.filter((n) => n.week === w); const games = ns.flatMap((n) => n.games); return { week: w, "League avg": Math.round((games.reduce((t, g) => t + g.scratch, 0) / Math.max(1, games.length)) * 10) / 10 }; });
   const margins = weeks.map((w) => { const rs = m.results.filter((r) => r.official && !r.isBye && !r.forfeitBy && r.weekNumber === w && r.margin != null); return { week: w, "Avg margin": rs.length ? Math.round((rs.reduce((t, r) => t + r.margin!, 0) / rs.length) * 10) / 10 : null }; });
@@ -182,6 +182,7 @@ function Trends({ ctx, stats }: { ctx: Awaited<ReturnType<typeof getLeagueCtx>>;
   const impr = stats.map((s) => improvement(s, { window: 6, minGames: 9 })).filter(Boolean);
   return (
     <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+      {insights}
       <Card><CardHead title="League scoring average by week" /><div className="p-5"><Trend data={scoring} series={[{ key: "League avg", label: "Scratch game average", color: chartColor(0) }]} summary="League-wide scratch game average for each week." /></div></Card>
       <Card><CardHead title="Average matchup margin by week" /><div className="p-5"><Trend data={margins} series={[{ key: "Avg margin", label: "Series margin (pins)", color: chartColor(1) }]} summary="Average series margin of decided matchups each week." /></div></Card>
       <Card className="lg:col-span-2"><CardHead title="Top bowlers: average progression" /><div className="p-5"><Trend data={topData} series={top.map((s, i) => ({ key: s.name, label: s.name, color: chartColor(i) }))} summary="Cumulative scratch average by week for the five highest-average bowlers." height={260} /></div></Card>

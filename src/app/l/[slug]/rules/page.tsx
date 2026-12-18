@@ -1,6 +1,6 @@
 import { describeRules } from "@/domain/describe";
 import { diffConfig } from "@/domain/rulechange";
-import { Alert, Card, CardHead, KV, PageHeader } from "@/components/ui";
+import { Alert, Card, CardHead, KV, NoSeason, PageHeader } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 import { formatDate } from "@/server/views";
 import Link from "next/link";
@@ -11,7 +11,7 @@ export default async function Rules({ params, searchParams }: { params: Promise<
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await getLeagueCtx(slug, sp.season);
-  if (!ctx.season) return <Card><div className="p-6 text-center muted">No season yet.</div></Card>;
+  if (!ctx.season) return <NoSeason slug={slug} canManage={ctx.can("season.manage")} what="Rules are set per season." />;
   const versions = [...ctx.season.ruleVersions].sort((a, b) => a.version - b.version);
   const chosen = versions.find((v) => String(v.version) === sp.v) ?? versions[versions.length - 1];
   const sections = describeRules(chosen.config);

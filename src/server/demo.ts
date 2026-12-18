@@ -107,7 +107,7 @@ export async function createDemoLeague(store: Store, owner: Actor): Promise<{ sl
   await playSeason(next.seasonId, [1, 2, 3, 4, 5, 6]);
   await playSeason(next.seasonId, [7], { lastDraft: true });
 
-  await postAnnouncement(store, owner, leagueId, { title: "Welcome to the demo league", body: "Everything here is simulated. Open a week, a matchup or a bowler profile to see how results are calculated, then remove the demo data from Commissioner → Seasons when you're ready to build your own league.", category: "general", pinned: true });
+  await postAnnouncement(store, owner, leagueId, { title: "Welcome to the demo league", body: "Everything here is simulated. Open a week, a matchup or a bowler profile to see how results are calculated, then remove the demo data from Manage league → Seasons when you're ready to build your own league.", category: "general", pinned: true });
   await postAnnouncement(store, owner, leagueId, { title: "Week 7 bowling is this Friday", body: "Lanes 5–10 at 7:00pm. Playoffs begin after week 10 — the top four teams qualify.", category: "dates", pinned: false });
   const best = await store.read((db) => db.bowlers.find((b) => b.leagueId === leagueId && b.name === "Casey Morgan")!.id, { leagueId });
   await addCommissionerAward(store, owner, leagueId, { seasonId: next.seasonId, title: "Sportsmanship Award", recipientKind: "bowler", recipientId: best, note: "Cheered on every lane, every week.", week: null });

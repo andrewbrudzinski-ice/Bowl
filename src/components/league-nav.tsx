@@ -4,11 +4,32 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BarChart3, BookOpen, CalendarDays, ChevronDown, ClipboardList, FileText, History, Home, LayoutGrid, Megaphone, MoreHorizontal, ScrollText, Settings2, Shield, Trophy, Users, X } from "lucide-react";
 
+export type NavGroup = "season" | "league" | "print" | "manage";
+const GROUPS: { key: NavGroup; label: string }[] = [
+  { key: "season", label: "This season" },
+  { key: "league", label: "League" },
+  { key: "print", label: "Print" },
+  { key: "manage", label: "Manage league" },
+];
+
+/** Splits menu items into headed groups in a fixed order; items without a group come first, under no heading. */
+function grouped(items: NavItem[]) {
+  const loose = items.filter((i) => !i.group);
+  const out: { key: string; label: string | null; items: NavItem[] }[] = loose.length ? [{ key: "loose", label: null, items: loose }] : [];
+  for (const g of GROUPS) {
+    const its = items.filter((i) => i.group === g.key);
+    if (its.length) out.push({ key: g.key, label: g.label, items: its });
+  }
+  return out;
+}
+
 export interface NavItem {
   href: string;
   label: string;
   icon: string;
   primary?: boolean;
+  /** Heading the item sits under in the More menu. */
+  group?: NavGroup;
   match?: string[];
 }
 
@@ -51,15 +72,21 @@ export function DesktopNav({ items, home }: { items: NavItem[]; home: string }) 
             <ChevronDown size={14} aria-hidden className="ml-1 text-faint" />
           </summary>
           <div className="card absolute left-0 top-12 z-40 w-56 p-2 !shadow-[var(--shadow-lg)]">
-            {rest.map((i, idx) => {
-              const Icon = ICONS[i.icon] ?? Home;
-              return (
-                <Link key={i.href} href={i.href} aria-current={isActive(pathname, i, home) ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-hover hover:text-fg aria-[current=page]:bg-raised aria-[current=page]:text-fg ${ALWAYS + idx < WIDE ? "xl:hidden" : ""}`}>
-                  <Icon size={16} aria-hidden />
-                  {i.label}
-                </Link>
-              );
-            })}
+            {grouped(rest).map((g) => (
+              <div key={g.key} role={g.label ? "group" : undefined} aria-labelledby={g.label ? `more-${g.key}` : undefined} className={g.key === "manage" ? "mt-2 border-t border-line pt-2" : g.label ? "mt-1" : undefined}>
+                {g.label ? <div id={`more-${g.key}`} className="eyebrow px-3 pb-1 pt-1.5">{g.label}</div> : null}
+                {g.items.map((i) => {
+                  const Icon = ICONS[i.icon] ?? Home;
+                  const idx = rest.indexOf(i);
+                  return (
+                    <Link key={i.href} href={i.href} aria-current={isActive(pathname, i, home) ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-hover hover:text-fg aria-[current=page]:bg-raised aria-[current=page]:text-fg ${ALWAYS + idx < WIDE ? "xl:hidden" : ""}`}>
+                      <Icon size={16} aria-hidden />
+                      {i.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         </details>
       ) : null}
@@ -120,19 +147,24 @@ export function MobileNav({ items, home, extra }: { items: NavItem[]; home: stri
                 <X size={16} />
               </button>
             </div>
-            <ul className="grid grid-cols-2 gap-3">
-              {rest.map((i) => {
-                const Icon = ICONS[i.icon] ?? Home;
-                return (
-                  <li key={i.href}>
-                    <Link href={i.href} aria-current={isActive(pathname, i, home) ? "page" : undefined} className="card card-link flex items-center gap-3 px-4 py-3.5 text-sm font-semibold aria-[current=page]:border-[var(--accent)]">
-                      <Icon size={16} aria-hidden className="text-muted" />
-                      {i.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            {grouped(rest).map((g) => (
+              <section key={g.key} aria-labelledby={g.label ? `mmore-${g.key}` : undefined} className={g.key === "manage" ? "mt-5 border-t border-line pt-4" : g.label ? "mt-4" : ""}>
+                {g.label ? <h3 id={`mmore-${g.key}`} className="eyebrow mb-2 px-1">{g.label}</h3> : null}
+                <ul className="grid grid-cols-2 gap-3">
+                  {g.items.map((i) => {
+                    const Icon = ICONS[i.icon] ?? Home;
+                    return (
+                      <li key={i.href}>
+                        <Link href={i.href} aria-current={isActive(pathname, i, home) ? "page" : undefined} className="card card-link flex items-center gap-3 px-4 py-3.5 text-sm font-semibold aria-[current=page]:border-[var(--accent)]">
+                          <Icon size={16} aria-hidden className="text-muted" />
+                          {i.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
             {extra ? <div className="mt-4 border-t border-line pt-4">{extra}</div> : null}
           </div>
         </div>
@@ -141,24 +173,28 @@ export function MobileNav({ items, home, extra }: { items: NavItem[]; home: stri
   );
 }
 
-export function SeasonSwitcher({ seasons, current, slug }: { seasons: { slug: string; name: string }[]; current: string | null; slug: string }) {
+export function SeasonSwitcher({ seasons, current, slug, weeks = {} }: { seasons: { slug: string; name: string }[]; current: string | null; slug: string; weeks?: Record<string, number[]> }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const pathSeason = pathname.match(/^\/l\/[^/]+\/season\/([^/]+)/)?.[1];
   const value = pathSeason ?? params.get("season") ?? current ?? "";
-  if (seasons.length < 2) return current ? <span className="muted hidden text-xs sm:inline">{seasons.find((s) => s.slug === current)?.name}</span> : null;
+  if (seasons.length < 2) return current ? <span className="muted max-w-[7rem] truncate text-xs sm:max-w-none">{seasons.find((s) => s.slug === current)?.name}</span> : null;
   return (
     <label className="flex items-center gap-1.5">
       <span className="sr-only">Season</span>
       <select
-        className="select !h-9 !w-[100px] !rounded-[10px] !pl-2.5 !pr-6 text-[13px] sm:!w-auto"
+        className="select !h-9 !w-auto max-w-[9rem] !rounded-[10px] !pl-2.5 !pr-6 text-[13px] sm:max-w-none"
         value={value}
         onChange={(e) => {
           const next = e.target.value;
           // Week pages carry the season in the path; everything else uses ?season=
-          const m = pathname.match(/^(\/l\/[^/]+)\/season\/[^/]+(\/week\/\d+)?/);
-          if (m) router.push(`/l/${slug}/schedule?season=${next}`);
+          const m = pathname.match(/^\/l\/[^/]+\/season\/[^/]+(?:\/week\/(\d+))?/);
+          if (m) {
+            // Stay on the same week when the other season has it; otherwise fall back to that season's schedule.
+            const wk = m[1] ? Number(m[1]) : null;
+            router.push(wk != null && weeks[next]?.includes(wk) ? `/l/${slug}/season/${next}/week/${wk}` : `/l/${slug}/schedule?season=${next}`);
+          }
           else {
             const sp = new URLSearchParams(params.toString());
             sp.set("season", next);
