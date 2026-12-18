@@ -87,6 +87,18 @@ await page.waitForTimeout(200);
 const items = await reveal.locator("ol li").allInnerTexts();
 ok(items.length === 3, `skipping shows the whole draw: 2 matches and the extra pair (${items.length} items)`);
 ok(items.slice(0, 2).every((t) => / vs /.test(t)) && /scores/.test(items[2]) && /Only .* can earn points/.test(items[2]), "each match names both pairs; the extra pair says only they earn points");
+// The draw can be downloaded as a video to send to the league.
+const dl = reveal.getByRole("button", { name: /Download video/ });
+ok((await dl.count()) === 1, "the reveal has a Download video button");
+const [download] = await Promise.all([page.waitForEvent("download", { timeout: 90000 }), dl.click()]);
+await page.waitForTimeout(300);
+ok((await reveal.locator("[aria-live=polite]").filter({ hasText: /Making your video|Saved/ }).count()) > 0, "making the video reports its progress in a live region");
+const videoPath = await download.path();
+const videoName = download.suggestedFilename();
+ok(/^thursday-partners-week-1-draw\.(mp4|webm)$/.test(videoName), `the video is named after the league and week (${videoName})`);
+ok(!!videoPath && fs.statSync(videoPath).size > 10000, `the downloaded video is not empty (${videoPath ? fs.statSync(videoPath).size : 0} bytes)`);
+await reveal.getByText(/^Saved /).waitFor({ timeout: 5000 }).catch(() => {});
+ok((await reveal.getByText(/^Saved thursday-partners-week-1-draw/).count()) === 1, "it says where the video went");
 await reveal.getByRole("button", { name: "Done" }).click();
 await reveal.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
 ok((await page.locator("dialog.draw-dialog[open]").count()) === 0, "the reveal closes");

@@ -62,7 +62,7 @@ export default async function ScheduleAdmin({ params }: { params: Promise<{ slug
             {drawBowlers.length < 4 ? <Alert tone="warn">Add at least four bowlers to this season's roster first.</Alert> : (
               <>
                 <p className="muted text-[13px]">Partners are random, but nobody repeats a partner until they have bowled with everyone. Each partner earns what their pair earns ({ctx.cfg.scoring.pointsPerGame} per game won, {ctx.cfg.scoring.pointsPerSeries} for the higher total). When the pairs don't split into matches, the extra pair bowls against another pair's scores. With an odd number of bowlers, the odd bowler bowls a 1v1 against one bowler's scores. Only the extra pair and the odd bowler can earn points from those.</p>
-                <PartnerDrawForm action={drawPartnersAction.bind(null, slug, season.id)} weeks={drawWeeks} bowlers={drawBowlers} defaultWeek={defaultWeek} />
+                <PartnerDrawForm action={drawPartnersAction.bind(null, slug, season.id)} weeks={drawWeeks} bowlers={drawBowlers} defaultWeek={defaultWeek} league={ctx.league.name} />
               </>
             )}
           </div>
@@ -128,7 +128,7 @@ export default async function ScheduleAdmin({ params }: { params: Promise<{ slug
               </summary>
               <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-2 text-[13px]">
                 <Link className="text-[var(--accent-text)]" href={`/l/${slug}/admin/scores?week=${w.number}`}>Scores →</Link>
-                {partners && rs.length ? <WatchDrawButton matches={drawnShown(ctx, w.number)} week={w.number} label="Watch the draw" /> : null}
+                {partners && rs.length ? <WatchDrawButton matches={drawnShown(ctx, w.number)} week={w.number} league={ctx.league.name} label="Watch the draw" /> : null}
               </div>
               <details className="border-t border-line"><summary className="muted cursor-pointer px-5 py-2 text-[13px] hover:text-fg">Reschedule</summary>
                 <div className="grid gap-5 px-5 pb-4">

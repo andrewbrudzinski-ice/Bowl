@@ -32,7 +32,7 @@ function smooth(points: [number, number][]): string {
 }
 const rightSide = PROFILE.map(([y, w]): [number, number] => [20 + w, y]);
 const leftSide = PROFILE.map(([y, w]): [number, number] => [20 - w, y]).reverse();
-const PIN_PATH = `M20 0${smooth(rightSide)} L${leftSide[0][0].toFixed(2)} 100${smooth(leftSide)} Z`;
+export const PIN_PATH = `M20 0${smooth(rightSide)} L${leftSide[0][0].toFixed(2)} 100${smooth(leftSide)} Z`;
 
 /** Gradients and the pin clip shared by every pin in one svg. `id` keeps ids unique when several svgs share a page. */
 export function PinDefs({ id }: { id: string }): ReactElement {

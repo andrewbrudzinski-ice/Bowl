@@ -1,8 +1,10 @@
 "use client";
-import { Play, RotateCcw, SkipForward, X } from "lucide-react";
+import { Download, Play, RotateCcw, Share2, SkipForward, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { CENTER, LANE, VIEW, boardAt, buildRolls, frameAt, laneHalf, totalTime, type DrawnShown } from "@/domain/reveal";
+import { videoFilename } from "@/domain/reveal-video";
 import { PinBody, PinDefs } from "./brand";
+import { recordDraw, videoUnsupportedReason } from "./draw-video";
 
 /**
  * "Watch the draw": a bowling ball rolls down a lane and, roll by roll, the pairings and matchups are revealed. The picture is a
@@ -38,7 +40,91 @@ function Lane({ uid }: { uid: string }): ReactElement {
   );
 }
 
-export function DrawReveal({ matches, week, open, onClose }: { matches: DrawnShown[]; week: number; open: boolean; onClose: () => void }): ReactElement {
+
+type VideoState = { kind: "idle" } | { kind: "working"; percent: number } | { kind: "ready"; file: File; shared: boolean } | { kind: "saved"; name: string } | { kind: "error"; message: string };
+
+const canShareFile = (file: File) => typeof navigator !== "undefined" && typeof navigator.canShare === "function" && typeof navigator.share === "function" && navigator.canShare({ files: [file] });
+const onPhone = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
+function saveFile(file: File) {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+/**
+ * "Download video": records the draw (the same reveal, drawn on a portrait canvas) and saves it as a file the commissioner can send to
+ * the league. On a phone it offers the share sheet, so the video goes straight to a group text; elsewhere it downloads.
+ */
+function DownloadVideo({ rolls, league, week }: { rolls: ReturnType<typeof buildRolls>; league: string; week: number }): ReactElement {
+  const [state, setState] = useState<VideoState>({ kind: "idle" });
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []);
+  const unsupported = typeof window === "undefined" ? null : videoUnsupportedReason();
+
+  const make = async () => {
+    const reason = videoUnsupportedReason();
+    if (reason) return setState({ kind: "error", message: reason });
+    abort.current?.abort();
+    const ctl = (abort.current = new AbortController());
+    setState({ kind: "working", percent: 0 });
+    try {
+      const { blob, mime } = await recordDraw({ rolls, league, week, signal: ctl.signal, onProgress: (p) => setState((s) => (s.kind === "working" ? { kind: "working", percent: Math.floor(p * 100) } : s)) });
+      const file = new File([blob], videoFilename(league, week, mime), { type: blob.type });
+      if (onPhone() && canShareFile(file)) setState({ kind: "ready", file, shared: false });
+      else {
+        saveFile(file);
+        setState({ kind: "saved", name: file.name });
+      }
+    } catch (e) {
+      if (ctl.signal.aborted) return;
+      setState({ kind: "error", message: e instanceof Error ? e.message : "Couldn't make the video. Please try again." });
+    }
+  };
+  const share = async (file: File) => {
+    try {
+      await navigator.share({ files: [file], title: `${league} · Week ${week} draw` });
+      setState({ kind: "ready", file, shared: true });
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return; // they closed the share sheet
+      saveFile(file);
+      setState({ kind: "saved", name: file.name });
+    }
+  };
+
+  const working = state.kind === "working";
+  const status =
+    state.kind === "working" ? `Making your video… ${state.percent}%. Keep this tab open, it takes about as long as the draw.`
+    : state.kind === "ready" ? (state.shared ? "Shared. You can share it again or save it." : "Your video is ready.")
+    : state.kind === "saved" ? `Saved ${state.name}. Attach it to a text or message to send it to the league.`
+    : state.kind === "error" ? state.message
+    : unsupported ?? "";
+  return (
+    <div className="grid gap-1.5">
+      <div className="flex flex-wrap gap-2">
+        {state.kind === "ready" ? (
+          <>
+            <button type="button" className="btn btn-sm" onClick={() => share(state.file)}><Share2 size={14} aria-hidden />Share video</button>
+            <button type="button" className="btn btn-sm" onClick={() => { saveFile(state.file); setState({ kind: "saved", name: state.file.name }); }}><Download size={14} aria-hidden />Save to device</button>
+          </>
+        ) : (
+          <button type="button" className="btn btn-sm" onClick={make} disabled={working || !!unsupported} aria-describedby={`dv-status-${week}`}>
+            <Download size={14} aria-hidden />{working ? `Making video… ${state.percent}%` : "Download video"}
+          </button>
+        )}
+      </div>
+      {working ? <div className="h-1 overflow-hidden rounded-full bg-white/10" aria-hidden><div className="h-full bg-[#dcb048]" style={{ width: `${state.percent}%` }} /></div> : null}
+      <p id={`dv-status-${week}`} className={`text-[12.5px] leading-snug ${state.kind === "error" || (unsupported && state.kind === "idle") ? "text-[#f0a3a8]" : "text-[#a8a296]"}`} role={state.kind === "error" ? "alert" : "status"} aria-live="polite">{status}</p>
+    </div>
+  );
+}
+
+export function DrawReveal({ matches, week, league = "Sweeper", open, onClose }: { matches: DrawnShown[]; week: number; league?: string; open: boolean; onClose: () => void }): ReactElement {
   const uid = useId().replace(/[:]/g, "");
   const dialog = useRef<HTMLDialogElement>(null);
   const rolls = buildRolls(matches);
@@ -209,12 +295,15 @@ export function DrawReveal({ matches, week, open, onClose }: { matches: DrawnSho
         )}
       </div>
 
-      <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0e0e10] px-5 pb-4 pt-3">
-        <div className="flex gap-2">
+      <div className="sticky bottom-0 grid gap-3 border-t border-white/10 bg-[#0e0e10] px-5 pb-4 pt-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-sm" onClick={play}><RotateCcw size={14} aria-hidden />Replay</button>
           <button type="button" className="btn btn-sm" onClick={skip} disabled={f.done}><SkipForward size={14} aria-hidden />Skip to the end</button>
         </div>
         <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>{f.done ? "Done" : "Close"}</button>
+      </div>
+      {rolls.length ? <DownloadVideo rolls={rolls} league={league} week={week} /> : null}
       </div>
       </>
       ) : null}
@@ -223,12 +312,12 @@ export function DrawReveal({ matches, week, open, onClose }: { matches: DrawnSho
 }
 
 /** A button that opens the reveal for a drawn week. */
-export function WatchDrawButton({ matches, week, label = "Watch the draw", className = "btn btn-sm" }: { matches: DrawnShown[]; week: number; label?: string; className?: string }): ReactElement {
+export function WatchDrawButton({ matches, week, league, label = "Watch the draw", className = "btn btn-sm" }: { matches: DrawnShown[]; week: number; league?: string; label?: string; className?: string }): ReactElement {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}><Play size={14} aria-hidden />{label}</button>
-      <DrawReveal matches={matches} week={week} open={open} onClose={() => setOpen(false)} />
+      <DrawReveal matches={matches} week={week} league={league} open={open} onClose={() => setOpen(false)} />
     </>
   );
 }
