@@ -74,6 +74,11 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 900 }], ["mo
     await page.goto(`${BASE}/l/${SLUG}/schedule`, { waitUntil: "networkidle" });
     ok((await page.getByRole("heading", { name: "Schedule", exact: true }).count()) === 1 && (await page.getByRole("link", { name: "Jump to this week" }).count()) === 1, `${label} the schedule is titled "Schedule" and offers "Jump to this week"`);
     ok((await page.locator("details > summary", { hasText: /^Show \d+ matchups?$/ }).count()) > 0, `${label} finished weeks are collapsed on the schedule`);
+    const subscribe = await page.getByRole("link", { name: "Subscribe" }).getAttribute("href");
+    ok(!!subscribe && subscribe.startsWith("webcal:") && subscribe.includes(`/l/${SLUG}/calendar.ics`), `${label} the schedule offers a calendar subscription`);
+    const feed = await page.request.get(subscribe.replace(/^webcal:/, "http:"));
+    const feedText = await feed.text();
+    ok(feed.ok() && (feed.headers()["content-type"] ?? "").startsWith("text/calendar") && feedText.includes("BEGIN:VEVENT") && feedText.includes("DTSTART;VALUE=DATE:"), `${label} the calendar feed is a real .ics with bowling nights`);
     await page.goto(`${BASE}/l/${SLUG}/matchup/${mu.split("/").pop()}`, { waitUntil: "networkidle" });
     ok((await page.getByRole("link", { name: "Schedule", exact: true }).first().count()) > 0, `${label} the matchup page has a back link to the schedule`);
     await page.goto(`${BASE}/l/${SLUG}`, { waitUntil: "networkidle" });

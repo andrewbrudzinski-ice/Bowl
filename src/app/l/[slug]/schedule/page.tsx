@@ -4,6 +4,8 @@ import { Badge, Card, CardHead, EmptyState, PageHeader, NoSeason } from "@/compo
 import { getLeagueCtx } from "@/server/context";
 import { currentWeek, formatDate, participant, recordsEntering } from "@/server/views";
 import { seasonParam } from "@/components/links";
+import { CalendarLink } from "@/components/calendar-link";
+import { calendarKey } from "@/server/calendar-key";
 
 export const metadata = { title: "Schedule" };
 
@@ -20,6 +22,7 @@ export default async function Schedule({ params, searchParams }: { params: Promi
   return (
     <div>
       <PageHeader title="Schedule" eyebrow={ctx.season.name} sub="Every week of the season. Tap a week for its full recap, or a matchup for the box score." actions={<>{ctx.season.status === "active" && weeks.some((w) => w.number === cur) ? <a href={`#week-${cur}`} className="btn btn-sm">Jump to this week</a> : null}{ctx.can("schedule.manage") ? <Link href={`/l/${slug}/admin/schedule`} className="btn btn-sm">Edit schedule</Link> : null}</>} />
+      <CalendarLink href={`/l/${slug}/calendar.ics${ctx.league.visibility === "public" ? "" : `?k=${calendarKey(ctx.league.id)}`}${ctx.league.visibility === "public" ? (sp.season ? `?season=${sp.season}` : "") : (sp.season ? `&season=${sp.season}` : "")}`} />
       {m.data.matchups.length === 0 ? (
         <Card><EmptyState title="No schedule yet" action={ctx.can("schedule.manage") ? <Link className="btn btn-primary" href={`/l/${slug}/admin/schedule`}>Build the schedule</Link> : undefined}>{ctx.can("schedule.manage") ? "Add teams and rosters, then generate a round robin or enter matchups by hand." : "The commissioner hasn't published the schedule yet."}</EmptyState></Card>
       ) : (
