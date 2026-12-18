@@ -9,7 +9,7 @@ const { BASE = "http://localhost:3000", EMAIL, PASSWORD, SLUG } = process.env;
 if (!EMAIL || !PASSWORD || !SLUG) throw new Error("Set EMAIL, PASSWORD and SLUG");
 const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const L = `/l/${SLUG}`;
-const OUT = ["/", "/login", "/register", "/forgot", "/nonexistent-page"];
+const OUT = ["/", "/login", "/register", "/privacy", "/terms", "/forgot", "/nonexistent-page"];
 const IN = ["/", "/account", "/notifications", "/leagues/new", L, `${L}/standings`, `${L}/schedule`, `${L}/bowlers`, `${L}/teams`, `${L}/stats`, `${L}/stats?tab=records`, `${L}/stats?tab=awards&week=3`, `${L}/stats?tab=insights`, `${L}/stats?tab=trends`, `${L}/results`, `${L}/timeline`, `${L}/news`, `${L}/history`, `${L}/rules`, `${L}/season/2026/week/3`, `${L}/admin`, `${L}/admin/scores?week=7`, `${L}/admin/roster`, `${L}/admin/schedule`, `${L}/admin/settings`, `${L}/admin/settings?section=rules`, `${L}/admin/settings?section=appearance`, `${L}/admin/settings?section=awards`, `${L}/admin/members`, `${L}/admin/news`, `${L}/admin/seasons`, `${L}/admin/data`, `${L}/admin/audit`];
 
 const browser = await chromium.launch();

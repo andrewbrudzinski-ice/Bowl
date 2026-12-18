@@ -18,6 +18,7 @@ Never commit real values. Copy `.env.example`.
 | --- | --- | --- |
 | `SESSION_SECRET` | **Yes in production** (the app refuses to start auth without it) | 32+ random chars used to hash session/invite/reset tokens. `openssl rand -base64 48`. Changing it signs everyone out and invalidates outstanding invitations and reset links. |
 | `APP_URL` | Yes | Public base URL, used in invitation / reset / share links, e.g. `https://league.example.com`. |
+| `CONTACT_EMAIL` | For a public site | Shown on the Privacy and Terms pages as the address for questions and data-removal requests. |
 | `DATABASE_URL` | For Postgres/Supabase | Connection string. Also `DATABASE_SSL` (`require`/`no-verify`) and `DATABASE_POOL_MAX`. |
 | `BOWL_DATA_FILE` | File store only | Absolute path on the persistent volume, e.g. `/data/db.json`. |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | Optional | Enables real email for password resets and invitations. Without them links are written to the server log (and, outside production, the console). Core features never need email. |

@@ -129,7 +129,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         ) : null}
       </main>
       <footer className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
-        <p className="muted text-[13px]">Sweeper · built for league night</p>
+        <p className="muted text-[13px]">Sweeper · built for league night · <Link href="/privacy" className="underline">Privacy</Link> · <Link href="/terms" className="underline">Terms</Link></p>
         <ThemeToggle compact />
       </footer>
     </div>
