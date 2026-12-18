@@ -31,7 +31,7 @@ the number of weeks (0 for none, up to 12). It works for every format, not only 
 ## Dates: the first bowling night is week 1
 
 When a season is created, **First bowling night** is the date of week 1, which is the first handicap-setting week, not the date the
-standings start counting. Commissioner → Schedule → *All weeks* → open a week → **Reschedule** fixes a wrong date, or a week that moved, for **any** week:
+standings start counting. Manage league → Schedule → *All weeks* → open a week → **Reschedule** fixes a wrong date, or a week that moved, for **any** week:
 give it its new date and choose what moves.
 
 - **This and every later week** (the default): every one of them moves by the same number of days, playoffs included, so the gaps

@@ -23,16 +23,19 @@ export default async function LeagueLayout({ children, params }: { children: Rea
     { href: `${base}/schedule`, label: "Schedule", icon: "schedule", primary: true, match: [`${base}/season`, `${base}/matchup`] },
     { href: `${base}/standings`, label: "Standings", icon: "standings", primary: true },
     { href: `${base}/bowlers`, label: "Bowlers", icon: "bowlers", primary: true },
-    ...(usesPartners(ctx.cfg) ? [] : [{ href: `${base}/teams`, label: "Teams", icon: "teams" } as NavItem]),
-    { href: `${base}/stats`, label: "Stats", icon: "stats" },
-    { href: `${base}/results`, label: "Results", icon: "results" },
-    { href: `${base}/sheet`, label: "Weekly sheet", icon: "sheet" },
-    { href: `${base}/timeline`, label: "Timeline", icon: "timeline" },
-    { href: `${base}/news`, label: "News", icon: "news" },
-    { href: `${base}/history`, label: "History", icon: "history" },
-    { href: `${base}/rules`, label: "Rules", icon: "rules" },
+    { href: `${base}/stats`, label: "Stats & records", icon: "stats", group: "season" },
+    ...(usesPartners(ctx.cfg) ? [] : [{ href: `${base}/teams`, label: "Teams", icon: "teams", group: "season" } as NavItem]),
+    { href: `${base}/timeline`, label: "Week by week", icon: "timeline", group: "season" },
+    { href: `${base}/news`, label: "News", icon: "news", group: "league" },
+    { href: `${base}/rules`, label: "Rules", icon: "rules", group: "league" },
+    { href: `${base}/history`, label: "History", icon: "history", group: "league" },
+    { href: `${base}/sheet`, label: "Score sheet (print)", icon: "sheet", group: "print" },
   ];
-  if (ctx.can("league.view_admin")) items.push({ href: `${base}/admin`, label: "Commissioner", icon: "admin" });
+  if (ctx.can("league.view_admin")) items.push({ href: `${base}/admin`, label: "Manage league", icon: "admin", group: "manage" });
+  // Week numbers per season, so the season switcher can stay on the same week when the other season has it.
+  const seasonWeeks: Record<string, number[]> = ctx.seasons.length > 1
+    ? await store.read((db) => Object.fromEntries(ctx.seasons.map((s) => [s.slug, db.weeks.filter((w) => w.seasonId === s.id).map((w) => w.number)])), { leagueId: ctx.league.id })
+    : {};
   const style = accentVars(ctx.league.accent);
   const accountMenu = ctx.actor ? (
     <div className="grid gap-2">
@@ -75,7 +78,7 @@ export default async function LeagueLayout({ children, params }: { children: Rea
           </details>
           <div className="hidden min-w-0 flex-1 lg:block"><DesktopNav items={items} home={base} /></div>
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <SeasonSwitcher seasons={ctx.seasons.map((s) => ({ slug: s.slug, name: s.name }))} current={ctx.season?.slug ?? null} slug={slug} />
+            <SeasonSwitcher seasons={ctx.seasons.map((s) => ({ slug: s.slug, name: s.name }))} weeks={seasonWeeks} current={ctx.season?.slug ?? null} slug={slug} />
             {ctx.actor ? (
               <Link href="/notifications" className="btn btn-ghost btn-sm relative !px-2" aria-label={unread ? `${unread} unread notifications` : "Notifications"}>
                 <Bell size={17} aria-hidden />
@@ -99,7 +102,7 @@ export default async function LeagueLayout({ children, params }: { children: Rea
       ) : null}
       {ctx.league.isDemo ? (
         <aside aria-label="Demo data notice" className="no-print border-b border-[color-mix(in_srgb,var(--color-warn)_40%,transparent)] bg-[color-mix(in_srgb,var(--color-warn)_8%,transparent)] text-center text-[13px]">
-          <div className="wrap py-1.5"><span className="font-bold text-warn">DEMO DATA</span> <span className="muted">— every name, score and result in this league is simulated.{ctx.can("demo.reset") ? <> Remove it in <Link className="underline" href={`${base}/admin/seasons`}>Commissioner → Seasons</Link>.</> : null}</span></div>
+          <div className="wrap py-1.5"><span className="font-bold text-warn">DEMO DATA</span> <span className="muted">— every name, score and result in this league is simulated.{ctx.can("demo.reset") ? <> Remove it in <Link className="underline" href={`${base}/admin/seasons`}>Manage league → Seasons</Link>.</> : null}</span></div>
         </aside>
       ) : null}
       <main id="main" className="wrap pt-8">{children}</main>

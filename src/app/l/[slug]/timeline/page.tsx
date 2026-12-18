@@ -4,18 +4,18 @@ import { championOf } from "@/domain/awards";
 import { buildRecordBook, recordsBrokenInWeek } from "@/domain/records";
 import { computeStandings, standingsScope } from "@/domain/standings";
 import { seasonParam } from "@/components/links";
-import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
+import { Badge, Card, EmptyState, PageHeader, NoSeason } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 import { allModels, formatDate, participant } from "@/server/views";
 import { fmtPts } from "@/domain/math";
 
-export const metadata = { title: "Season timeline" };
+export const metadata = { title: "Week by week" };
 
 export default async function Timeline({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ season?: string }> }) {
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await getLeagueCtx(slug, sp.season);
-  if (!ctx.model || !ctx.season) return <Card><EmptyState title="No season yet" /></Card>;
+  if (!ctx.model || !ctx.season) return <NoSeason slug={slug} canManage={ctx.can("season.manage")} what="This page follows a season week by week." />;
   const m = ctx.model;
   const kind = ctx.cfg.format === "individual" ? "individual" : "team";
   const scope = standingsScope(ctx.cfg);
@@ -26,8 +26,8 @@ export default async function Timeline({ params, searchParams }: { params: Promi
   let prevRows = computeStandings(m, { scope, throughWeek: 0 }).rows;
   return (
     <div>
-      <PageHeader title="Season timeline" eyebrow={ctx.season.name} sub="Week by week: results, movement in the standings, records and streaks. Open any week for its full recap." />
-      {weeks.length === 0 ? <Card><EmptyState title="Nothing to show yet" /></Card> : (
+      <PageHeader title="Week by week" eyebrow={ctx.season.name} sub="The season as it unfolded: results, movement in the standings, records and streaks. Open any week for its full recap." />
+      {weeks.length === 0 ? <Card><EmptyState title="Nothing to show yet" action={<Link href={`/l/${slug}/schedule${sq ? `?season=${sq}` : ""}`} className="btn">See the schedule</Link>}>Weeks show up here once matchups are scheduled and scores come in.</EmptyState></Card> : (
         <ol className="relative grid gap-10 border-l border-line-strong pl-7">
           {weeks.map((w) => {
             const rs = m.results.filter((r) => r.weekNumber === w.number && !r.isBye);
@@ -50,6 +50,7 @@ export default async function Timeline({ params, searchParams }: { params: Promi
                   {done ? <Badge tone="win">FINAL</Badge> : any ? <Badge tone="warn">PARTIAL</Badge> : <Badge>UPCOMING</Badge>}
                   {m.isSettingWeek(w.number) ? <Badge tone="info" title="Bowled scratch. Counts toward averages and handicaps, not the standings.">HANDICAP WEEK</Badge> : null}
                 </div>
+                {m.isSettingWeek(w.number) ? <p className="muted -mt-2 mb-4 text-[13px]">Handicap week: bowled scratch to set averages and handicaps. No standings points.</p> : null}
                 <Card>
                   <ul className="divide-y divide-line">{rs.map((r) => { const a = participant(ctx, r.a.participantId, kind, sq); const b = participant(ctx, r.b!.participantId, kind, sq); const win = r.official && !r.settingWeek ? (r.winner === "A" ? a.name : r.winner === "B" && !r.guest ? b.name : null) : null; return (
                     <li key={r.matchup.id} className="flex items-baseline justify-between gap-4 px-5 py-3.5 text-[14px]"><Link href={`/l/${slug}/matchup/${r.matchup.id}`} className="min-w-0 truncate hover:underline"><span className={win === a.name ? "font-bold" : ""}>{a.name}</span> <span className="muted">vs</span> <span className={win === b.name ? "font-bold" : ""}>{b.name}</span></Link><span className="num muted shrink-0">{r.official ? (r.settingWeek ? "handicap week · no points" : r.guest ? `${fmtPts(r.a.points)} pts · extra comparison` : `${fmtPts(r.a.points)}–${fmtPts(r.b!.points)}${win ? ` · ${win} won` : r.winner === "tie" ? " · tie" : ""}`) : "not final"}</span></li>); })}</ul>

@@ -7,7 +7,7 @@ import { bowlerSeasonStats, collectTeamNights } from "@/domain/stats";
 import { Trend } from "@/components/charts";
 import { chartColor } from "@/components/chart-colors";
 import { ShareBar } from "@/components/share-bar";
-import { Avatar, Card, CardHead, EmptyState, FormChips, KV, Stat, TeamMark } from "@/components/ui";
+import { Avatar, BackLink, Card, CardHead, EmptyState, FormChips, KV, Stat, TeamMark } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 import { allModels, shareHref } from "@/server/views";
 import { seasonParam } from "@/components/links";
@@ -45,9 +45,12 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
   const history = models.map((mm) => { const rr = computeStandings(mm, { scope: "team" }).rows.find((x) => x.id === id); return rr && rr.played ? { season: mm.data.season, row: rr, champion: mm.data.season.championId === id } : null; }).filter(Boolean) as { season: (typeof models)[number]["data"]["season"]; row: NonNullable<typeof row>; champion: boolean }[];
   return (
     <div className="grid gap-6 md:gap-8">
+      <div>
+      <BackLink href={`/l/${slug}/standings${sq ? `?season=${sq}` : ""}`}>Standings</BackLink>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4"><TeamMark name={team.name} color={team.color} logo={team.logo} size={56} /><div><div className="eyebrow">{ctx.season.name}</div><h1 className="h-page">{team.name}</h1>{!team.active ? <span className="badge badge-warn">INACTIVE</span> : null}</div></div>
         <ShareBar path={share.path} title={team.name} note={share.note} />
+      </div>
       </div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6">
         <Stat label="Rank" value={row?.played ? `#${row.rank}` : "—"} />

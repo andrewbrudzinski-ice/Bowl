@@ -16,7 +16,7 @@ Tick each item on the production site, not on your laptop.
 ## 3. Create and configure the league
 - [ ] `/leagues/new` → walk the wizard; use the live handicap example to sanity-check your base and percentage.
 - [ ] On the review step, read every sentence against your league's actual rules. Edit anything wrong.
-- [ ] Commissioner → Settings → Visibility: choose private / unlisted / public.
+- [ ] Manage league → Settings → Visibility: choose private / unlisted / public.
 
 ## 4. Roster and schedule
 - [ ] Add teams and bowlers with entering averages (or import CSVs; download the templates first).
@@ -46,6 +46,6 @@ Tick each item on the production site, not on your laptop.
 - [ ] Restore a backup into a scratch location and a league export into a throwaway account; compare standings.
 
 ## 10. Before inviting real people
-- [ ] Delete the dummy league(s) and any **demo data** (Commissioner → More → Season → *Remove demo league*, or archive a test league).
+- [ ] Delete the dummy league(s) and any **demo data** (Manage league → More → Season → *Remove demo league*, or archive a test league).
 - [ ] Re-read the rules page as a bowler would. Post a welcome announcement.
 - [ ] Send invitations; confirm each person lands in the right role.

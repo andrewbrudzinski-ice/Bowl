@@ -519,7 +519,7 @@ export function drawWeekPartners(store: Store, actor: Actor, leagueId: Id, seaso
     requirePerm(db, actor, leagueId, "schedule.manage");
     const season = seasonIn(db, leagueId, seasonId);
     const week = input.week;
-    if (!usesPartners(versionForWeek(season.ruleVersions, week).config)) throw invalid("This league doesn't use rotating partners. Turn them on in Commissioner → Rules first.");
+    if (!usesPartners(versionForWeek(season.ruleVersions, week).config)) throw invalid("This league doesn't use rotating partners. Turn them on in Manage league → Rules first.");
     const wk = db.weeks.find((x) => x.seasonId === seasonId && x.number === week);
     if (!wk) throw invalid(`Week ${week} doesn't exist in this season.`);
     if (wk.phase !== "regular") throw invalid("Partners are drawn for regular-season weeks.");

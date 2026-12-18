@@ -3,7 +3,7 @@ import { usesPartners } from "@/domain/config";
 import { fmt1 } from "@/domain/math";
 import { bowlerSeasonStats } from "@/domain/stats";
 import { seasonParam } from "@/components/links";
-import { Avatar, Card, EmptyState, PageHeader } from "@/components/ui";
+import { Avatar, Card, EmptyState, PageHeader, NoSeason } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 
 export const metadata = { title: "Bowlers" };
@@ -12,7 +12,7 @@ export default async function Bowlers({ params, searchParams }: { params: Promis
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await getLeagueCtx(slug, sp.season);
-  if (!ctx.model || !ctx.season) return <Card><EmptyState title="No season yet" /></Card>;
+  if (!ctx.model || !ctx.season) return <NoSeason slug={slug} canManage={ctx.can("season.manage")} what="Bowlers are listed per season." />;
   const m = ctx.model;
   const sq = seasonParam(ctx);
   const stats = bowlerSeasonStats(m);

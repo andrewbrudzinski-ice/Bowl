@@ -16,7 +16,7 @@ export default async function News({ params, searchParams }: { params: Promise<{
     <div>
       <PageHeader title="League news" sub="Announcements from the commissioner — dates, schedule changes, rules, events and recaps." actions={ctx.can("announcements.post") ? <Link href={`/l/${slug}/admin/news`} className="btn btn-primary btn-sm">Post an announcement</Link> : undefined} />
       <nav className="pill-nav mb-4" aria-label="Categories"><Link className="tab" href={`/l/${slug}/news`} aria-current={!sp.cat ? "page" : undefined}>All</Link>{ANNOUNCEMENT_CATEGORIES.map((c) => <Link key={c.id} className="tab" href={`/l/${slug}/news?cat=${c.id}`} aria-current={sp.cat === c.id ? "page" : undefined}>{c.label}</Link>)}</nav>
-      {items.length === 0 ? <Card><EmptyState title="No announcements">{ctx.can("announcements.post") ? "Post one from Commissioner → News." : "Nothing has been posted yet."}</EmptyState></Card> : (
+      {items.length === 0 ? <Card><EmptyState title="No announcements">{ctx.can("announcements.post") ? "Post one from Manage league → News." : "Nothing has been posted yet."}</EmptyState></Card> : (
         <div className="grid gap-3">{items.map((a) => (
           <article key={a.id} id={a.id} className="card p-4 target:border-[var(--accent)]">
             <div className="mb-1.5 flex flex-wrap items-center gap-1.5">{a.pinned ? <Badge tone="accent">PINNED</Badge> : null}<Badge>{ANNOUNCEMENT_CATEGORIES.find((c) => c.id === a.category)?.label}</Badge></div>

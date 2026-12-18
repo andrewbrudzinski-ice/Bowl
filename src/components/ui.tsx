@@ -34,6 +34,22 @@ export function PageHeader({ title, sub, actions, eyebrow }: { title: ReactNode;
   );
 }
 
+/** Shown by season-based pages when the league has no season yet: says why, and where to go next. */
+export function NoSeason({ slug, canManage, what }: { slug: string; canManage: boolean; what: string }) {
+  return (
+    <Card>
+      <EmptyState title="No season yet" action={canManage ? <Link href={`/l/${slug}/admin/seasons`} className="btn btn-primary">Create a season</Link> : <Link href={`/l/${slug}`} className="btn">Back to home</Link>}>
+        {what} {canManage ? "Create a season to get started." : "It will show up once the commissioner sets up a season."}
+      </EmptyState>
+    </Card>
+  );
+}
+
+/** A small "‹ Parent" link above a page's heading, so detail pages always have an obvious way up. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return <Link href={href} className="muted mb-1.5 inline-block text-[13px] font-semibold hover:text-fg hover:underline"><span aria-hidden>‹ </span>{children}</Link>;
+}
+
 export function Badge({ children, tone = "neutral", title }: { children: ReactNode; tone?: "neutral" | "win" | "loss" | "warn" | "info" | "accent"; title?: string }) {
   const cls = tone === "neutral" ? "badge" : `badge badge-${tone}`;
   return (

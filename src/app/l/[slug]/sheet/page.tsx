@@ -2,19 +2,19 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { seasonParam } from "@/components/links";
 import { SheetActions } from "@/components/sheet-actions";
-import { Card, EmptyState } from "@/components/ui";
+import { Card, EmptyState, NoSeason } from "@/components/ui";
 import { WeeklySheetView } from "@/components/weekly-sheet";
 import { buildWeeklySheet } from "@/domain/sheet";
 import { getLeagueCtx } from "@/server/context";
 import { currentWeek, formatDate } from "@/server/views";
 
-export const metadata = { title: "Weekly sheet" };
+export const metadata = { title: "Score sheet" };
 
 export default async function SheetPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ season?: string; week?: string }> }) {
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await getLeagueCtx(slug, sp.season);
-  if (!ctx.model || !ctx.season) return <Card><EmptyState title="No season yet" /></Card>;
+  if (!ctx.model || !ctx.season) return <NoSeason slug={slug} canManage={ctx.can("season.manage")} what="The score sheet is built from a season's schedule." />;
   const model = ctx.model;
   const weeks = [...model.data.weeks].sort((a, b) => a.number - b.number);
   if (weeks.length === 0) return <Card><EmptyState title="No weeks yet">The sheet is built from the season's weeks.</EmptyState></Card>;

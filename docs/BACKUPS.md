@@ -17,7 +17,7 @@ never plaintext), leagues, seasons, rule versions, scores, audit history — eve
    - Recommended: hourly for 48 hours, then daily for 30 days, then weekly for a year. A league's total write volume
      is tiny, so storage is not a concern.
 2. **League-level export** (portability, independent of the host)
-   - Commissioner → More → Data → *Download full league backup (JSON)*. Includes seasons, rule versions, teams, rosters,
+   - Manage league → More → Data → *Download full league backup (JSON)*. Includes seasons, rule versions, teams, rosters,
      schedules, raw scores, finalized results, announcements and the audit log. Excludes accounts, emails and private links.
    - CSV exports of scores/results/rosters/schedules are also available per season and are readable in a spreadsheet
      (scores include the handicap and rule version used, so they can be audited independently).
@@ -28,7 +28,7 @@ never plaintext), leagues, seasons, rule versions, scores, audit history — eve
 1. Stop the app. 2. Keep the damaged file aside (`mv db.json db.broken.json`). 3. Copy the chosen backup to the
 `BOWL_DATA_FILE` path. 4. Start the app and check a league's standings and the audit log's latest entries.
 
-**One league, or into another environment:** sign in on the target site, Commissioner → More → Data →
+**One league, or into another environment:** sign in on the target site, Manage league → More → Data →
 *Restore from a full backup* and choose the JSON file. It always creates a **new** league owned by you with fresh IDs,
 so it can never overwrite or mix with an existing league. Re-invite members afterwards.
 

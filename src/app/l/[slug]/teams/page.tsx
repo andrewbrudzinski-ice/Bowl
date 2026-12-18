@@ -4,7 +4,7 @@ import { usesPartners } from "@/domain/config";
 import { fmt1, fmtPts } from "@/domain/math";
 import { computeStandings } from "@/domain/standings";
 import { seasonParam } from "@/components/links";
-import { Card, EmptyState, FormChips, PageHeader, TeamMark } from "@/components/ui";
+import { Card, EmptyState, FormChips, PageHeader, TeamMark, NoSeason } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 
 export const metadata = { title: "Teams" };
@@ -13,7 +13,7 @@ export default async function Teams({ params, searchParams }: { params: Promise<
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await getLeagueCtx(slug, sp.season);
-  if (!ctx.model || !ctx.season) return <Card><EmptyState title="No season yet" /></Card>;
+  if (!ctx.model || !ctx.season) return <NoSeason slug={slug} canManage={ctx.can("season.manage")} what="Teams are listed per season." />;
   if (usesPartners(ctx.cfg)) redirect(`/l/${slug}/standings`); // partners change every week, so there are no teams
   const m = ctx.model;
   const sq = seasonParam(ctx);

@@ -45,9 +45,9 @@ export function StandingsTable({
             {!compact ? <th scope="col" title="Average game score on the standings basis">Avg</th> : null}
             {!compact ? <th scope="col" title="Total pins on the standings basis">Pins</th> : null}
             <th scope="col" title="Last five results" className={phoneHide}>Form</th>
-            {!compact ? <th scope="col" title="Current streak">Strk</th> : null}
+            {!compact ? <th scope="col" title="Current streak">Streak</th> : null}
             {!compact ? <th scope="col" title="Matchups remaining in the regular season">Left</th> : null}
-            {!compact ? <th scope="col" title="Points behind first place">GB</th> : null}
+            {!compact ? <th scope="col" title="Points behind first place">Games back</th> : null}
             {race ? <th scope="col">Playoffs</th> : null}
           </tr>
         </thead>

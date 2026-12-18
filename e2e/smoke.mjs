@@ -64,6 +64,30 @@ for (const [label, viewport] of [["desktop", { width: 1280, height: 900 }], ["mo
   const mu = (await hrefs(`a[href^="/l/${SLUG}/matchup/"]`))[0];
   { const r = await visit(BASE + mu); ok(r.status() === 200, `${label} ${mu} → ${r.status()}`); }
   { const r = await page.request.get(BASE + mu + "/scorecard"); ok(r.status() === 200 && /image\/png/.test(r.headers()["content-type"] ?? ""), `${label} ${mu}/scorecard renders a PNG (${r.status()})`); }
+  // ---- member navigation cleanup ----
+  { await page.goto(`${BASE}/l/${SLUG}/results`, { waitUntil: "networkidle" });
+    ok(new RegExp(`/l/${SLUG}/season/[^/]+/week/\\d+$`).test(new URL(page.url()).pathname), `${label} /results redirects to the current week page (${new URL(page.url()).pathname})`);
+    ok((await page.getByRole("link", { name: "All weeks" }).count()) === 1, `${label} the week page has an "All weeks" back link`);
+    await page.goto(`${BASE}/l/${SLUG}/stats?tab=insights`, { waitUntil: "networkidle" });
+    ok((await page.getByRole("link", { name: "Trends" }).first().getAttribute("aria-current")) === "page" && (await page.getByRole("heading", { name: "Statistical insights" }).count()) === 1, `${label} the old Insights URL lands on the merged Trends tab`);
+    ok((await page.getByRole("link", { name: "Insights", exact: true }).count()) === 0, `${label} there is no separate Insights tab`);
+    await page.goto(`${BASE}/l/${SLUG}/schedule`, { waitUntil: "networkidle" });
+    ok((await page.getByRole("heading", { name: "Schedule", exact: true }).count()) === 1 && (await page.getByRole("link", { name: "Jump to this week" }).count()) === 1, `${label} the schedule is titled "Schedule" and offers "Jump to this week"`);
+    ok((await page.locator("details > summary", { hasText: /^Show \d+ matchups?$/ }).count()) > 0, `${label} finished weeks are collapsed on the schedule`);
+    await page.goto(`${BASE}/l/${SLUG}/matchup/${mu.split("/").pop()}`, { waitUntil: "networkidle" });
+    ok((await page.getByRole("link", { name: "Schedule", exact: true }).first().count()) > 0, `${label} the matchup page has a back link to the schedule`);
+    await page.goto(`${BASE}/l/${SLUG}`, { waitUntil: "networkidle" });
+    if (label === "mobile") {
+      await page.getByRole("button", { name: "More" }).click();
+      const dlg = page.getByRole("dialog", { name: "More" });
+      ok((await dlg.getByRole("heading", { name: "This season", exact: true }).count()) === 1 && (await dlg.getByRole("heading", { name: "League", exact: true }).count()) === 1 && (await dlg.getByRole("heading", { name: "Print", exact: true }).count()) === 1, "mobile More menu is grouped under headings");
+      ok((await dlg.getByRole("link", { name: "Score sheet (print)" }).count()) === 1 && (await dlg.getByRole("link", { name: "Stats & records" }).count()) === 1 && (await dlg.getByRole("link", { name: "Results", exact: true }).count()) === 0, "mobile More menu uses the plain labels and has no Results");
+      await page.keyboard.press("Escape");
+    } else {
+      await page.locator("summary", { hasText: "More" }).click();
+      ok((await page.getByRole("link", { name: "Score sheet (print)" }).count()) === 1 && (await page.getByRole("link", { name: "Week by week" }).count()) === 1, "desktop More menu lists Score sheet (print) and Week by week");
+    }
+  }
   ok(errors.length === 0, `${label}: no console/page errors${errors.length ? " — " + errors.slice(0, 3).join(" | ") : ""}`);
   await ctx.close();
 }

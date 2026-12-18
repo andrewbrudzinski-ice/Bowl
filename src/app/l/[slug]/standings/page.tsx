@@ -5,7 +5,7 @@ import { Trend } from "@/components/charts";
 import { chartColor } from "@/components/chart-colors";
 import { ShareBar } from "@/components/share-bar";
 import { StandingsTable } from "@/components/standings-table";
-import { Alert, Card, CardHead, EmptyState, PageHeader, Tabs } from "@/components/ui";
+import { Alert, Card, CardHead, EmptyState, PageHeader, Tabs, NoSeason } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 import { participant, shareHref } from "@/server/views";
 import { computeStandings } from "@/domain/standings";
@@ -17,7 +17,7 @@ export default async function Standings({ params, searchParams }: { params: Prom
   const { slug } = await params;
   const sp = await searchParams;
   const ctx = await getLeagueCtx(slug, sp.season);
-  if (!ctx.model || !ctx.season) return <Card><EmptyState title="No season yet" /></Card>;
+  if (!ctx.model || !ctx.season) return <NoSeason slug={slug} canManage={ctx.can("season.manage")} what="Standings are calculated from a season's results." />;
   const m = ctx.model;
   const cfg = ctx.cfg;
   const both = cfg.format === "both";

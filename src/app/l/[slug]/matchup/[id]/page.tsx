@@ -8,7 +8,7 @@ import { computeStandings } from "@/domain/standings";
 import { Breakdown, BowlerCard } from "@/components/matchup-parts";
 import { ParticipantName, Scoreboard } from "@/components/scoreboard";
 import { ShareBar } from "@/components/share-bar";
-import { Alert, Badge, Card, CardHead, EmptyState, FormChips, KV } from "@/components/ui";
+import { Alert, BackLink, Badge, Card, CardHead, EmptyState, FormChips, KV } from "@/components/ui";
 import { seasonData } from "@/server/access";
 import { getLeagueCtx } from "@/server/context";
 import { getStore } from "@/server/db";
@@ -91,6 +91,7 @@ export default async function MatchupPage({ params }: { params: Promise<{ slug: 
       </div>
 
       <div>
+        <BackLink href={`/l/${slug}/schedule${sq ? `?season=${sq}` : ""}`}>Schedule</BackLink>
         <div className="eyebrow">{ctx.season!.name} · Week {r.weekNumber}{week?.date ? ` · ${formatDate(week.date, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}` : ""}{r.matchup.playoffRound ? ` · Playoff round ${r.matchup.playoffRound}` : ""}</div>
         <h1 className="h-page mt-1">{A.name}{B ? <span className="muted font-medium"> vs </span> : null}{B?.name}</h1>
       </div>
