@@ -20,7 +20,7 @@ export interface DrawBowler {
 }
 
 /** Picks a week and the bowlers who are bowling, then asks the server to draw the pairs and matches. */
-export function PartnerDrawForm({ action, weeks, bowlers, defaultWeek }: { action: (prev: ActionState, fd: FormData) => Promise<ActionState>; weeks: DrawWeek[]; bowlers: DrawBowler[]; defaultWeek: number }) {
+export function PartnerDrawForm({ action, weeks, bowlers, defaultWeek, league }: { league?: string; action: (prev: ActionState, fd: FormData) => Promise<ActionState>; weeks: DrawWeek[]; bowlers: DrawBowler[]; defaultWeek: number }) {
   const uid = useId();
   const [week, setWeek] = useState(defaultWeek);
   const [bowling, setBowling] = useState<Set<string>>(() => new Set(bowlers.map((b) => b.id)));
@@ -49,7 +49,7 @@ export function PartnerDrawForm({ action, weeks, bowlers, defaultWeek }: { actio
 
   return (
     <>
-    <DrawReveal matches={reveal?.matches ?? []} week={reveal?.week ?? week} open={!!reveal} onClose={() => setReveal(null)} />
+    <DrawReveal matches={reveal?.matches ?? []} week={reveal?.week ?? week} league={league} open={!!reveal} onClose={() => setReveal(null)} />
     <ActionForm action={drawAndReveal} submit={picked?.drawn ? `Draw week ${week} again` : `Draw week ${week} partners`} className="grid gap-4">
       <div className="field">
         <label htmlFor={`${uid}-week`}>Week</label>

@@ -78,6 +78,22 @@ league home page, the week page, or (commissioners) the Schedule page.
 - Everything on screen is a pure function of the drawn names and a clock (`src/domain/reveal.ts`), so it is unit-tested frame by frame and
   the same draw always plays the same way.
 - People who prefer reduced motion get the finished list immediately.
+
+### Download the draw as a video
+
+**Download video** (next to Replay and Skip) saves the draw as a short portrait clip (720×1280, about 15–25 seconds) to send to the league
+in a group text, so nobody has to screen-record it. It is made in the browser, nothing is uploaded and no server renders video.
+
+- It replays the same reveal onto a hidden canvas and records it with `MediaRecorder` (`src/components/draw-video.ts`), so making the
+  video takes about as long as the draw itself. Keep the tab open; a progress percentage is shown and announced to screen readers.
+- The format is chosen by `pickVideoMime` (`src/domain/reveal-video.ts`): **MP4 (H.264)** when the browser can record it, because it plays
+  in iMessage and most group texts, otherwise **WebM**. The file is named `<league>-week-N-draw.mp4` (or `.webm`).
+- On phones (touch devices with the Web Share API for files) a **Share video** button opens the share sheet; **Save to device** saves it
+  instead. Everywhere else the file downloads. (Sharing needs a fresh tap, which is why the share is a second button once the video is ready.)
+- The video always animates; reduced motion only affects the on-screen reveal.
+- Browser support: Chrome and Edge record MP4 (recent versions) or WebM; Firefox records WebM only; Safari records MP4 from version 14.1, and
+  iOS Safari support for recording a canvas varies by version. When a browser can't record, the button is disabled and says why, and
+  screen recording is the fallback. WebM files won't play inline in some messaging apps; if you get one, send from Chrome/Safari that produces MP4.
 - It works with the keyboard, announces each reveal to screen readers, and Escape closes it.
 
 ## What changes in a rotating-partners league
@@ -101,6 +117,7 @@ league home page, the week page, or (commissioners) the Schedule page.
 - `src/domain/engine.ts` — builds pair names and gives an extra comparison the other pair's scores; `src/domain/scoring.ts` — only side A
   earns points from it; `src/domain/standings.ts` — credits each bowler with their pair's points.
 - `src/server/services/season.ts` — `drawWeekPartners`; `src/server/services/results.ts` — saving and finalizing an extra comparison.
-- `src/domain/reveal.ts` and `src/components/draw-reveal.tsx` — the draw reveal.
+- `src/domain/reveal.ts` and `src/components/draw-reveal.tsx` — the draw reveal. `src/domain/reveal-video.ts` (timeline, format, filename) and
+  `src/components/draw-video.ts` (canvas drawing and recording) — the video download.
 - Tests: `tests/partners.test.ts` (draw, scoring, extra pair, standings, rules), `tests/partners-service.test.ts` (the whole flow on every
-  store), `tests/draw-reveal.test.ts` (the animation), `e2e/partners.mjs` (a browser walk-through, including an accessibility audit).
+  store), `tests/draw-reveal.test.ts` (the animation), `tests/draw-video.test.ts` (the video's timeline, format and filename), `e2e/partners.mjs` (a browser walk-through, including an accessibility audit).
