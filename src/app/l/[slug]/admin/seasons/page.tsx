@@ -6,7 +6,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { Alert, Badge, Card, CardHead, PageHeader } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 
-export const metadata = { title: "Seasons" };
+export const metadata = { title: "Season" };
 
 export default async function SeasonsAdmin({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ created?: string }> }) {
   const { slug } = await params;
@@ -16,7 +16,7 @@ export default async function SeasonsAdmin({ params, searchParams }: { params: P
   const nextYear = (latest?.year ?? new Date().getFullYear()) + 1;
   return (
     <div className="grid gap-6 md:gap-8">
-      <PageHeader title="Seasons" eyebrow={ctx.league.name} sub="Each season has its own rules, roster, schedule and results. Starting a new one never touches the old one." />
+      <PageHeader title="Season" eyebrow={ctx.league.name} sub="Each season has its own rules, roster, schedule and results. Starting a new one never touches the old one." />
       {sp.created ? <Alert tone="ok" title="Season created">Review the roster and schedule, then generate or copy the schedule. <Link className="underline" href={`/l/${slug}/admin/roster?season=${sp.created}`}>Open roster</Link>.</Alert> : null}
       <Card>
         <CardHead title="All seasons" />

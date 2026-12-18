@@ -9,7 +9,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { Avatar, Badge, Card, CardHead, EmptyState, PageHeader, TeamMark } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 
-export const metadata = { title: "Teams & roster" };
+export const metadata = { title: "Roster" };
 
 export default async function RosterAdmin({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

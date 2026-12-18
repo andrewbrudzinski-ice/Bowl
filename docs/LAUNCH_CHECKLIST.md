@@ -23,7 +23,7 @@ Tick each item on the production site, not on your laptop.
 - [ ] Generate the schedule; read the warnings (byes, unbalanced weeks). Check dates.
 
 ## 5. Test the calculations with a dummy night
-- [ ] Score entry for week 1: type a few scores, confirm handicaps match your hand calculation (click a handicap number for the breakdown).
+- [ ] Scores for week 1: type a few scores, confirm handicaps match your hand calculation (click a handicap number for the breakdown).
 - [ ] Confirm the result preview, points and winner match your rules. Try an out-of-range score and a missing score; confirm the warnings.
 - [ ] **Preview & finalize** one matchup; open its matchup page and confirm the explanation matches.
 - [ ] Standings updated as expected. Correct a score (reason + confirmation) and confirm standings recalculate and the audit log shows before/after.
@@ -46,6 +46,6 @@ Tick each item on the production site, not on your laptop.
 - [ ] Restore a backup into a scratch location and a league export into a throwaway account; compare standings.
 
 ## 10. Before inviting real people
-- [ ] Delete the dummy league(s) and any **demo data** (Commissioner → Seasons → *Remove demo league*, or archive a test league).
+- [ ] Delete the dummy league(s) and any **demo data** (Commissioner → More → Season → *Remove demo league*, or archive a test league).
 - [ ] Re-read the rules page as a bowler would. Post a welcome announcement.
 - [ ] Send invitations; confirm each person lands in the right role.

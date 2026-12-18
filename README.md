@@ -23,7 +23,7 @@ npm run dev                       # http://localhost:3000
 2. **Create a league** (`/leagues/new`) — a six-step wizard: basics, format, games & scoring, handicap
    (with a live example), standings & playoffs, review.
 3. Or click **Try a demo league** on the home page for simulated data (clearly labelled *DEMO DATA*; remove it from
-   Commissioner → Seasons). CLI: `npm run seed:demo -- you@example.com`.
+   Commissioner → More → Season). CLI: `npm run seed:demo -- you@example.com`.
 
 ## Commands
 

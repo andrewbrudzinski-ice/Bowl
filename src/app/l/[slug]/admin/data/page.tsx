@@ -5,7 +5,7 @@ import { Alert, Card, CardHead, PageHeader } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 import { IMPORT_TEMPLATES } from "@/server/services/data";
 
-export const metadata = { title: "Import & export" };
+export const metadata = { title: "Data" };
 
 export default async function DataPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -16,7 +16,7 @@ export default async function DataPage({ params }: { params: Promise<{ slug: str
   const labels: Record<string, string> = { bowlers: "Bowlers", teams: "Teams", rosters: "Rosters", schedule: "Schedule", scores: "Game scores (with handicaps & rule version)", results: "Matchup results" };
   return (
     <div className="grid gap-6 md:gap-8">
-      <PageHeader title="Import & export" eyebrow={ctx.league.name} sub="Your data is yours. Export everything at any time, and restore it here or in another environment." />
+      <PageHeader title="Data" eyebrow={ctx.league.name} sub="Your data is yours. Export everything at any time, and restore it here or in another environment." />
       <Card>
         <CardHead title="Export CSV" />
         <div className="grid gap-3 p-4">
