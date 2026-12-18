@@ -277,7 +277,7 @@ await page.getByRole("button", { name: "Next" }).click();
 await Promise.all([page.waitForURL(/\/admin\?welcome=1/, { timeout: 15000 }), page.getByRole("button", { name: "Create league" }).click()]);
 const slug2 = page.url().match(/\/l\/([^/]+)\//)?.[1];
 await page.goto(`${BASE}/l/${slug2}/admin/schedule`, { waitUntil: "networkidle" });
-ok((await page.locator("text=Generate schedule").count()) > 0 && (await page.locator("text=Draw partners").count()) === 0, "a team league keeps its schedule generator");
+ok((await page.locator("summary", { hasText: "Season setup" }).count()) === 1 && (await page.locator("h3", { hasText: "Generate schedule" }).count()) > 0 && (await page.locator("text=Draw partners").count()) === 0, "a team league keeps its schedule generator (under Season setup)");
 await page.goto(`${BASE}/l/${slug2}/teams`, { waitUntil: "networkidle" });
 ok(page.url().endsWith("/teams"), "a team league keeps its Teams page");
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 import { usesPartners } from "@/domain/config";
 import { auditConsistency } from "@/domain/validate";
 import { Alert, Badge, Card, CardHead, EmptyState, PageHeader, Stat } from "@/components/ui";
@@ -51,6 +51,8 @@ export default async function AdminHome({ params, searchParams }: { params: Prom
     importProblems: db.importLog.filter((i) => i.leagueId === ctx.league.id && !i.ok).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3),
   }), { leagueId: ctx.league.id });
 
+  const hasErrors = issues.some((i) => i.severity === "error") || importProblems.length > 0;
+
   let next: { title: string; body: string; href: string; cta: string } | null = null;
   if (!partners && !m.data.teams.length) next = { title: "Add your teams and bowlers", body: "Everything else builds on the roster.", href: `${base}/roster`, cta: "Open roster" };
   else if (!m.data.roster.length) next = { title: "Put bowlers on this season's roster", body: "Add each bowler with an entering average so handicaps work from week one.", href: `${base}/roster`, cta: "Add to roster" };
@@ -71,40 +73,66 @@ export default async function AdminHome({ params, searchParams }: { params: Prom
         </div>
       ) : <Alert tone="ok" title="Nothing needs your attention">All caught up for week {wk}.</Alert>}
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        <Stat label={`Week ${wk} complete`} value={`${done}/${thisWeek.length}`} sub="matchups finalized" href={`${base}/scores?week=${wk}`} />
-        <Stat label="Missing scores" value={missing.length} sub="matchups" />
-        <Stat label="Awaiting finalization" value={awaiting.length} sub="complete, not final" />
-        <Stat label="Data issues" value={issues.filter((i) => i.severity === "error").length + importProblems.length} sub="consistency + imports" />
-      </div>
+      {(() => {
+        const errorCount = issues.filter((i) => i.severity === "error").length + importProblems.length;
+        const stats = [
+          thisWeek.length > 0 ? { label: `Week ${wk} complete`, value: `${done}/${thisWeek.length}`, sub: "matchups finalized", href: `${base}/scores?week=${wk}` } : null,
+          missing.length > 0 ? { label: "Missing scores", value: missing.length, sub: "matchups", href: `${base}/scores?week=${missing[0].weekNumber}` } : null,
+          awaiting.length > 0 ? { label: "Awaiting finalization", value: awaiting.length, sub: "complete, not final", href: `${base}/scores?week=${awaiting[0].weekNumber}` } : null,
+          errorCount > 0 ? { label: "Data issues", value: errorCount, sub: "consistency + imports", href: "#recent-activity" } : null,
+        ].filter((x): x is NonNullable<typeof x> => !!x);
+        return stats.length ? <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{stats.map((x) => <Stat key={x.label} {...x} />)}</div> : null;
+      })()}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHead title="Matchups with missing scores" />
-          {missing.length === 0 ? <EmptyState title="No missing scores" icon={<CheckCircle2 size={20} />} /> : <ul className="divide-y divide-line">{missing.slice(0, 8).map((r) => <li key={r.matchup.id} className="flex items-center justify-between gap-3 px-5 py-2 text-[13px]"><span>Wk {r.weekNumber} · {nm(r)}</span><Link className="text-[var(--accent-text)]" href={`${base}/scores?week=${r.weekNumber}`}>{r.missing.length ? `${r.missing.length} missing` : "Not started"} →</Link></li>)}</ul>}
-        </Card>
-        <Card>
-          <CardHead title="Awaiting finalization" />
-          {awaiting.length === 0 ? <EmptyState title="Nothing to finalize" icon={<CheckCircle2 size={20} />} /> : <ul className="divide-y divide-line">{awaiting.map((r) => <li key={r.matchup.id} className="flex items-center justify-between gap-3 px-5 py-2 text-[13px]"><span>Wk {r.weekNumber} · {nm(r)} <Badge tone={r.matchup.state === "ready_for_review" ? "warn" : "neutral"}>{r.matchup.state === "ready_for_review" ? "READY" : "DRAFT"}</Badge></span><Link className="text-[var(--accent-text)]" href={`${base}/scores?week=${r.weekNumber}`}>Review →</Link></li>)}</ul>}
-        </Card>
-        <Card>
-          <CardHead title="Schedule issues" />
-          {sched.length === 0 ? <EmptyState title="Schedule looks healthy" icon={<CheckCircle2 size={20} />} /> : <ul className="divide-y divide-line">{sched.slice(0, 8).map((s, i) => <li key={i} className="flex gap-2 px-5 py-2 text-[13px]"><AlertTriangle size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden />{s}</li>)}</ul>}
-          {sched.length ? <div className="border-t border-line px-5 py-2"><Link className="text-[13px] text-[var(--accent-text)]" href={`${base}/schedule`}>Open schedule →</Link></div> : null}
-        </Card>
-        <Card>
-          <CardHead title="Recent corrections & rule changes" right={ctx.can("audit.view") ? <Link className="text-[var(--accent-text)]" href={`${base}/audit`}>Audit log →</Link> : null} />
-          {corrections.length === 0 ? <EmptyState title="None yet" /> : <ul className="divide-y divide-line">{corrections.map((a) => <li key={a.id} className="px-5 py-2 text-[13px]"><b>{a.action === "result.corrected" ? "Result corrected" : a.action === "result.reopened" ? "Result reopened" : "Rules changed"}</b> <span className="muted">· {a.userName} · {formatDateTime(a.at)}</span>{a.note ? <div className="muted text-[13px]">“{a.note}”</div> : null}</li>)}</ul>}
-        </Card>
-        <Card>
-          <CardHead title="Recent roster changes" />
-          {rosterChanges.length === 0 ? <EmptyState title="No roster changes this season" /> : <ul className="divide-y divide-line">{rosterChanges.map((a) => <li key={a.id} className="px-5 py-2 text-[13px]">{a.action.replace("roster.", "").replace(/_/g, " ")} <span className="muted">· {a.userName} · {formatDateTime(a.at)}{a.note ? ` · ${a.note}` : ""}</span></li>)}</ul>}
-        </Card>
-        <Card>
-          <CardHead title="Data import problems" right={ctx.can("data.import") ? <Link className="text-[var(--accent-text)]" href={`${base}/data`}>Import →</Link> : null} />
-          {importProblems.length === 0 && issues.length === 0 ? <EmptyState title="No problems" icon={<CheckCircle2 size={20} />} /> : <ul className="divide-y divide-line">{issues.map((i, k) => <li key={`c${k}`} className="px-5 py-2 text-[13px]"><Badge tone={i.severity === "error" ? "loss" : "warn"}>{i.severity.toUpperCase()}</Badge> {i.message}</li>)}{importProblems.map((p) => <li key={p.id} className="px-5 py-2 text-[13px]"><b>Failed {p.kind} import</b> <span className="muted">· {formatDateTime(p.at)}</span><ul className="muted list-disc pl-4 text-[13px]">{p.errors.slice(0, 3).map((e, k) => <li key={k}>{e}</li>)}</ul></li>)}</ul>}
-        </Card>
-      </div>
+      {missing.length || awaiting.length || sched.length ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {missing.length ? (
+            <Card>
+              <CardHead title="Matchups with missing scores" />
+              <ul className="divide-y divide-line">{missing.slice(0, 8).map((r) => <li key={r.matchup.id} className="flex items-center justify-between gap-3 px-5 py-2 text-[13px]"><span>Wk {r.weekNumber} · {nm(r)}</span><Link className="text-[var(--accent-text)]" href={`${base}/scores?week=${r.weekNumber}`}>{r.missing.length ? `${r.missing.length} missing` : "Not started"} →</Link></li>)}</ul>
+            </Card>
+          ) : null}
+          {awaiting.length ? (
+            <Card>
+              <CardHead title="Awaiting finalization" />
+              <ul className="divide-y divide-line">{awaiting.map((r) => <li key={r.matchup.id} className="flex items-center justify-between gap-3 px-5 py-2 text-[13px]"><span>Wk {r.weekNumber} · {nm(r)} <Badge tone={r.matchup.state === "ready_for_review" ? "warn" : "neutral"}>{r.matchup.state === "ready_for_review" ? "READY" : "DRAFT"}</Badge></span><Link className="text-[var(--accent-text)]" href={`${base}/scores?week=${r.weekNumber}`}>Review →</Link></li>)}</ul>
+            </Card>
+          ) : null}
+          {sched.length ? (
+            <Card>
+              <CardHead title="Schedule issues" />
+              <ul className="divide-y divide-line">{sched.slice(0, 8).map((s, i) => <li key={i} className="flex gap-2 px-5 py-2 text-[13px]"><AlertTriangle size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden />{s}</li>)}</ul>
+              <div className="border-t border-line px-5 py-2"><Link className="text-[13px] text-[var(--accent-text)]" href={`${base}/schedule`}>Open schedule →</Link></div>
+            </Card>
+          ) : null}
+        </div>
+      ) : null}
+
+      {corrections.length || rosterChanges.length || issues.length || importProblems.length ? (
+        <details id="recent-activity" className="card" open={hasErrors}>
+          <summary className="cursor-pointer px-5 py-4"><span className="text-[15px] font-semibold">Recent activity &amp; data issues</span>{hasErrors ? <span className="ml-2"><Badge tone="loss">NEEDS ATTENTION</Badge></span> : null}</summary>
+          <div className="grid gap-5 border-t border-line pb-3">
+            {issues.length || importProblems.length ? (
+              <section aria-labelledby="di-h">
+                <div className="flex items-center justify-between px-5 pt-3"><h3 id="di-h" className="text-[13px] font-semibold">Data issues</h3>{ctx.can("data.import") ? <Link className="text-[13px] text-[var(--accent-text)]" href={`${base}/data`}>Import →</Link> : null}</div>
+                <ul className="divide-y divide-line">{issues.map((i, k) => <li key={`c${k}`} className="px-5 py-2 text-[13px]"><Badge tone={i.severity === "error" ? "loss" : "warn"}>{i.severity.toUpperCase()}</Badge> {i.message}</li>)}{importProblems.map((p) => <li key={p.id} className="px-5 py-2 text-[13px]"><b>Failed {p.kind} import</b> <span className="muted">· {formatDateTime(p.at)}</span><ul className="muted list-disc pl-4 text-[13px]">{p.errors.slice(0, 3).map((e, k) => <li key={k}>{e}</li>)}</ul></li>)}</ul>
+              </section>
+            ) : null}
+            {corrections.length ? (
+              <section aria-labelledby="co-h">
+                <div className="flex items-center justify-between px-5 pt-3"><h3 id="co-h" className="text-[13px] font-semibold">Corrections &amp; rule changes</h3>{ctx.can("audit.view") ? <Link className="text-[13px] text-[var(--accent-text)]" href={`${base}/audit`}>Change history →</Link> : null}</div>
+                <ul className="divide-y divide-line">{corrections.map((a) => <li key={a.id} className="px-5 py-2 text-[13px]"><b>{a.action === "result.corrected" ? "Result corrected" : a.action === "result.reopened" ? "Result reopened" : "Rules changed"}</b> <span className="muted">· {a.userName} · {formatDateTime(a.at)}</span>{a.note ? <div className="muted text-[13px]">“{a.note}”</div> : null}</li>)}</ul>
+              </section>
+            ) : null}
+            {rosterChanges.length ? (
+              <section aria-labelledby="rc-h">
+                <h3 id="rc-h" className="px-5 pt-3 text-[13px] font-semibold">Roster changes</h3>
+                <ul className="divide-y divide-line">{rosterChanges.map((a) => <li key={a.id} className="px-5 py-2 text-[13px]">{a.action.replace("roster.", "").replace(/_/g, " ")} <span className="muted">· {a.userName} · {formatDateTime(a.at)}{a.note ? ` · ${a.note}` : ""}</span></li>)}</ul>
+              </section>
+            ) : null}
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }

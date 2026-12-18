@@ -7,10 +7,10 @@ unaffected.
 
 ## A night, step by step
 
-1. **Draw** (Commissioner → Schedule → *Draw partners*). Pick the week and tick who is bowling. The site pairs the bowlers at random and
+1. **Draw** (Commissioner → Schedule → *This week → Draw partners*). Pick the week and tick who is bowling. The site pairs the bowlers at random and
    matches pairs against each other, then plays the draw as a short show (see below). Drawing again replaces the draw, until scores are
    entered for that week.
-2. **Bowl and enter scores** as usual (Commissioner → Score entry).
+2. **Bowl and enter scores** as usual (Commissioner → Scores).
 3. **Finalize.** Standings update.
 
 ## Points
