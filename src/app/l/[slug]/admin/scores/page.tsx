@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { WeekStepper } from "@/components/week-stepper";
 import { ScoreEntry, type EntryData } from "@/components/score-entry";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
 import { getLeagueCtx } from "@/server/context";
 import { currentWeek, formatDate } from "@/server/views";
 
-export const metadata = { title: "Score entry" };
+export const metadata = { title: "Scores" };
 
 export default async function ScoresPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ week?: string }> }) {
   const { slug } = await params;
@@ -53,12 +54,12 @@ export default async function ScoresPage({ params, searchParams }: { params: Pro
       };
     }),
   };
+  const label = (w: (typeof weeks)[number]) => (w.phase === "playoff" ? `Playoffs ${w.number - ctx.season!.regularWeeks}` : `Week ${w.number}`);
+  const weekOpts = weeks.map((w) => { const rs = m.results.filter((r) => r.weekNumber === w.number && !r.isBye); return { number: w.number, label: label(w), date: formatDate(w.date, { month: "short", day: "numeric" }), done: rs.length > 0 && rs.every((r) => r.official) }; });
   return (
     <div>
-      <PageHeader title="Score entry" eyebrow={ctx.season.name} sub="Enter every matchup for the night on one screen. Handicaps and results calculate as you type; nothing counts until you finalize." />
-      <nav className="pill-nav mb-4" aria-label="Choose week">
-        {weeks.map((w) => { const rs = m.results.filter((r) => r.weekNumber === w.number && !r.isBye); const done = rs.length > 0 && rs.every((r) => r.official); return <Link key={w.number} href={`/l/${slug}/admin/scores?week=${w.number}`} className="tab" aria-current={w.number === wk ? "page" : undefined}>{w.phase === "playoff" ? `P${w.number - ctx.season!.regularWeeks}` : w.number}{done ? " ✓" : ""}</Link>; })}
-      </nav>
+      <PageHeader title="Scores" eyebrow={ctx.season.name} sub="Handicaps and results calculate as you type. Nothing counts until you finalize." />
+      <WeekStepper slug={slug} current={wk} weeks={weekOpts} />
       {!week ? <Card><EmptyState title="That week doesn't exist" /></Card> : data.matchups.length === 0 ? (
         <Card><EmptyState title={`No matchups in week ${wk}`} action={ctx.can("schedule.manage") ? <Link className="btn btn-primary" href={`/l/${slug}/admin/schedule`}>Open schedule</Link> : undefined}>{week.status === "postponed" ? <><Badge tone="warn">POSTPONED</Badge> </> : null}Create the schedule first, then come back to enter scores.</EmptyState></Card>
       ) : <ScoreEntry key={`${wk}`} data={data} />}

@@ -4,7 +4,7 @@ import { getLeagueCtx } from "@/server/context";
 import { getStore } from "@/server/db";
 import { formatDateTime } from "@/server/views";
 
-export const metadata = { title: "Audit log" };
+export const metadata = { title: "Change history" };
 
 const GROUPS: [string, string][] = [["", "All"], ["result", "Results"], ["scores", "Scores"], ["rules", "Rules"], ["roster", "Rosters"], ["team", "Teams"], ["matchup", "Schedule"], ["week", "Dates"], ["schedule", "Schedule"], ["member", "Members"], ["season", "Seasons"], ["data", "Imports"], ["league", "League"]];
 
@@ -18,7 +18,7 @@ export default async function Audit({ params, searchParams }: { params: Promise<
   const rows = all.slice((page - 1) * per, page * per);
   return (
     <div>
-      <PageHeader title="Audit log" eyebrow={ctx.league.name} sub="Every important change: who made it, when, and what it was before and after. The log is append-only — nobody can edit or delete entries." />
+      <PageHeader title="Change history" eyebrow={ctx.league.name} sub="Every important change: who made it, when, and what it was before and after. The log is append-only — nobody can edit or delete entries." />
       <nav className="pill-nav mb-3" aria-label="Filter">{[...new Map(GROUPS).entries()].map(([k, l]) => <Link key={k || "all"} className="tab" href={`/l/${slug}/admin/audit${k ? `?type=${k}` : ""}`} aria-current={(sp.type ?? "") === k ? "page" : undefined}>{l}</Link>)}</nav>
       <Card>
         <CardHead title={`${all.length} entries`} />

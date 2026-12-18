@@ -65,7 +65,7 @@ in-app notifications with preferences and dedupe; shareable links (visibility-aw
 | Data disappeared after redeploy | Data file not on a persistent volume — set `BOWL_DATA_FILE` to the mounted path and restore a backup. |
 | Can't finalize: "missing score" | Every lineup bowler needs every game (or mark absent). Or set *Missing scores → allow partial* in rules. |
 | "Someone else changed this matchup" | Optimistic-concurrency check; reload to see the other person's edit, re-apply yours. |
-| Standings don't move | Only finalized results count (unless *include drafts* is on). Check the matchup state in Score entry. |
+| Standings don't move | Only finalized results count (unless *include drafts* is on). Check the matchup state in Scores. |
 | A bowler's handicap looks wrong | Open their profile → "Handicap for week N" shows the formula, the average used and why. Finalized weeks use the locked snapshot. |
 | Locked out of all admin accounts | `npm run recover-owner -- <league-slug> <email>` on the server (audited). |
 | Invitation says invalid | Expired, revoked, already used, or addressed to a different email. Create a new one. |

@@ -64,7 +64,7 @@ export default async function WeekPage({ params }: { params: Promise<{ slug: str
           <Badge tone={week.status === "completed" ? "win" : week.status === "postponed" ? "warn" : "neutral"}>{week.status === "completed" ? "WEEK COMPLETE" : week.status === "postponed" ? "POSTPONED" : week.status === "in_progress" ? "IN PROGRESS" : "UPCOMING"}</Badge>
           {ctx.model!.isSettingWeek(wk) ? <Badge tone="info" title="Bowled scratch. Counts toward averages and handicaps, not the standings.">HANDICAP WEEK</Badge> : null}
           {week.label ? <span className="muted text-[13px]">{week.label}</span> : null}
-          {shown.length ? <WatchDrawButton matches={shown} week={wk} /> : null}
+          {shown.length ? <WatchDrawButton matches={shown} week={wk} league={ctx.league.name} /> : null}
         </div>
         {ctx.model!.isSettingWeek(wk) ? <p className="muted mt-2 text-[13px]">Handicap week: bowled scratch. These scores set averages and handicaps but don't count in the standings.</p> : null}
       </div>
