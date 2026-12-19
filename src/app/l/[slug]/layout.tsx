@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { searchable } from "@/domain/league-settings";
 import type { CSSProperties, ReactNode } from "react";
 import { Bell } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
@@ -10,6 +12,14 @@ import { getLeagueCtx } from "@/server/context";
 import { getStore } from "@/server/db";
 import { unreadCount } from "@/server/services/content";
 import { listUserLeagues } from "@/server/services/leagues";
+
+/** League pages stay out of search results unless a public league's owner opted in (Settings → Visibility). */
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const ctx = await getLeagueCtx(slug);
+  if (!searchable(ctx.league)) return { robots: { index: false, follow: false } };
+  return { title: { default: ctx.league.name, template: `%s · ${ctx.league.name}` }, description: ctx.league.description || `Schedule, standings and results for ${ctx.league.name}.`, robots: { index: true, follow: true } };
+}
 
 export default async function LeagueLayout({ children, params }: { children: ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;

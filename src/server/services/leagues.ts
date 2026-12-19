@@ -1,3 +1,4 @@
+import { isStartTime, leagueSettings } from "@/domain/league-settings";
 import { z } from "zod";
 import { defaultAwardsConfig } from "@/domain/awards";
 import { BRAND_ACCENT } from "@/domain/brand";
@@ -122,6 +123,8 @@ export const generalSchema = z.object({
   description: z.string().trim().max(300),
   logoText: z.string().trim().max(3),
   accent: hex,
+  /** "HH:MM", or empty for none. */
+  startTime: z.string().trim().refine((v) => v === "" || isStartTime(v), "Enter the start time as hours and minutes, like 7:00 PM.").optional(),
 });
 
 export async function updateGeneral(store: Store, actor: Actor, leagueId: Id, raw: z.input<typeof generalSchema>) {
@@ -129,16 +132,24 @@ export async function updateGeneral(store: Store, actor: Actor, leagueId: Id, ra
   if (!input.success) throw invalid(input.error.issues[0].message);
   await store.transaction((db) => {
     const { league } = requirePerm(db, actor, leagueId, "settings.general");
-    const before = { name: league.name, description: league.description, logoText: league.logoText, accent: league.accent };
-    Object.assign(league, input.data);
-    writeAudit(db, actor, { leagueId, action: "league.updated", entityType: "league", entityId: leagueId, before, after: input.data });
+    const { startTime, ...fields } = input.data;
+    const before = { name: league.name, description: league.description, logoText: league.logoText, accent: league.accent, startTime: leagueSettings(league).startTime };
+    Object.assign(league, fields);
+    if (startTime !== undefined) league.settings = { ...league.settings, startTime: startTime === "" ? null : startTime };
+    writeAudit(db, actor, { leagueId, action: "league.updated", entityType: "league", entityId: leagueId, before, after: { ...fields, startTime: leagueSettings(league).startTime } });
   }, { leagueId });
 }
 
-export async function updateVisibility(store: Store, actor: Actor, leagueId: Id, visibility: League["visibility"]) {
+export async function updateVisibility(store: Store, actor: Actor, leagueId: Id, visibility: League["visibility"], searchListing?: boolean) {
   if (!["private", "unlisted", "public"].includes(visibility)) throw invalid("Unknown visibility.");
   await store.transaction((db) => {
     const { league } = requirePerm(db, actor, leagueId, "settings.visibility");
+    // Search listing only means something for a public league; leaving public always turns it off.
+    const wantListing = visibility === "public" && (searchListing ?? leagueSettings(league).searchListing);
+    if (wantListing !== leagueSettings(league).searchListing) {
+      league.settings = { ...league.settings, searchListing: wantListing };
+      writeAudit(db, actor, { leagueId, action: "league.search_listing_changed", entityType: "league", entityId: leagueId, before: { searchListing: !wantListing }, after: { searchListing: wantListing } });
+    }
     if (league.visibility === visibility) return;
     const before = league.visibility;
     league.visibility = visibility;

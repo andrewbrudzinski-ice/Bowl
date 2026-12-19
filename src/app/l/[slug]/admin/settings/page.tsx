@@ -1,3 +1,4 @@
+import { leagueSettings } from "@/domain/league-settings";
 import Link from "next/link";
 import { generalAction, rotateTokenAction, visibilityAction, commissionerAwardAction, removeCommissionerAwardAction } from "@/app/actions/admin";
 import { ActionForm } from "@/components/action-form";
@@ -42,6 +43,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
           <div className="field sm:col-span-2"><label htmlFor="g-name">League name</label><input id="g-name" name="name" defaultValue={l.name} className="input" required maxLength={60} /></div>
           <div className="field sm:col-span-2"><label htmlFor="g-desc">Description</label><textarea id="g-desc" name="description" defaultValue={l.description} className="textarea" maxLength={300} /></div>
           <div className="field"><label htmlFor="g-logo">Logo letters</label><input id="g-logo" name="logoText" defaultValue={l.logoText} className="input" maxLength={3} /></div>
+          <div className="field"><label htmlFor="g-time">Usual start time</label><input id="g-time" name="startTime" type="time" defaultValue={leagueSettings(l).startTime ?? ""} className="input !w-36" aria-describedby="g-time-help" /><span id="g-time-help" className="help">Shown on calendar events. Leave empty for all-day events.</span></div>
           <div className="field"><label htmlFor="g-acc">Accent color</label><input id="g-acc" name="accent" type="color" defaultValue={resolveAccent(l.accent)} className="h-9 w-20 rounded border border-line-strong bg-bg p-0.5" /></div>
         </ActionForm></div></Card>
       ) : null}
@@ -77,6 +79,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
               {ctx.can("settings.visibility") ? (
                 <ActionForm action={visibilityAction.bind(null, slug)} submit="Update visibility">
                   {([["private", "Private", "Only invited members."], ["unlisted", "Unlisted", "Anyone with the private link can view standings and results."], ["public", "Public", "Anyone can view standings and results; the league appears in public lists."]] as const).map(([v, t, d]) => <label key={v} className="card flex cursor-pointer items-start gap-3 p-3 has-[:checked]:border-[var(--accent)]"><input type="radio" name="visibility" value={v} defaultChecked={l.visibility === v} className="mt-1 accent-[var(--accent)]" /><span><span className="font-semibold">{t}</span><span className="help block">{d}</span></span></label>)}
+                  <label className="check mt-1"><input type="checkbox" name="searchListing" defaultChecked={leagueSettings(l).searchListing} />Let search engines list this league (public leagues only). Names, scores and standings could then appear in Google. Off by default.</label>
                 </ActionForm>
               ) : <Alert tone="info">Only the league owner can change visibility.</Alert>}
               <p className="help">Admin tools, the audit log, member emails and private notes are never shown to non-members, whatever the visibility. Changing visibility also replaces the private link.</p>

@@ -17,6 +17,15 @@ describe("calendar feed", () => {
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
   });
 
+  it("writes a timed event (floating local time, three hours) when a start time is set, rolling past midnight if needed", () => {
+    const ics = buildCalendar("L", [{ uid: "a", date: "2026-03-05", time: "19:00", summary: "x" }, { uid: "b", date: "2026-03-05", time: "22:30", summary: "y" }], now);
+    expect(ics).toContain("DTSTART:20260305T190000\r\n");
+    expect(ics).toContain("DTEND:20260305T220000\r\n");
+    expect(ics).toContain("DTSTART:20260305T223000\r\n");
+    expect(ics).toContain("DTEND:20260306T013000\r\n");
+    expect(ics).not.toContain("VALUE=DATE");
+  });
+
   it("marks a postponed week tentative", () => {
     expect(buildCalendar("L", [{ uid: "a", date: "2026-02-03", summary: "x", postponed: true }], now)).toContain("STATUS:TENTATIVE");
   });

@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { leagueSettings } from "@/domain/league-settings";
 import { buildCalendar, type CalEvent } from "@/domain/ics";
 import { currentSeason, leagueBySlug, leagueSeasons, resolveAccess, seasonData } from "@/server/access";
 import { validCalendarKey } from "@/server/calendar-key";
@@ -29,6 +30,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     return {
       uid: `${w.id}@sweeper`,
       date: w.date,
+      time: leagueSettings(league).startTime,
       summary: `${league.name}: ${label}${postponed ? " (postponed)" : ""}`,
       description: postponed ? "This night has been postponed. Check the league site for the new date." : `Bowling night. Matchups and results: ${appUrl(`/l/${league.slug}/season/${season?.slug}/week/${w.number}`)}`,
       url: appUrl(`/l/${league.slug}/schedule`),

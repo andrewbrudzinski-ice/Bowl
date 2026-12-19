@@ -4,6 +4,8 @@ export interface CalEvent {
   /** YYYY-MM-DD */
   date: string;
   summary: string;
+  /** "HH:MM" start. Floating local time (shows at that clock time wherever the viewer is). Without it the event is all-day. */
+  time?: string | null;
   description?: string;
   url?: string;
   /** Shown as a tentative event when a week is postponed. */
@@ -31,6 +33,16 @@ export function fold(line: string): string {
   return out.join("\r\n ");
 }
 
+/** Local date-time `YYYYMMDDTHHMM00`, `minutes` after the given start (may roll into the next day). */
+function localStamp(date: string, time: string, minutes = 0): string {
+  const [h, m] = time.split(":").map(Number);
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCMinutes(h * 60 + m + minutes);
+  return d.toISOString().slice(0, 16).replace(/[-:]/g, "") + "00";
+}
+
+const DURATION = 180; // a league night is about three hours
+
 const compact = (iso: string) => iso.replace(/-/g, "");
 const nextDay = (iso: string) => {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -46,11 +58,10 @@ export function buildCalendar(name: string, events: CalEvent[], now = new Date()
       "BEGIN:VEVENT",
       `UID:${e.uid}`,
       `DTSTAMP:${stamp}`,
-      `DTSTART;VALUE=DATE:${compact(e.date)}`,
-      `DTEND;VALUE=DATE:${compact(nextDay(e.date))}`,
+      ...(e.time ? [`DTSTART:${localStamp(e.date, e.time)}`, `DTEND:${localStamp(e.date, e.time, DURATION)}`] : [`DTSTART;VALUE=DATE:${compact(e.date)}`, `DTEND;VALUE=DATE:${compact(nextDay(e.date))}`]),
       `SUMMARY:${esc(e.summary)}`,
       `STATUS:${e.postponed ? "TENTATIVE" : "CONFIRMED"}`,
-      "TRANSP:TRANSPARENT",
+      e.time ? "TRANSP:OPAQUE" : "TRANSP:TRANSPARENT",
     );
     if (e.description) lines.push(`DESCRIPTION:${esc(e.description)}`);
     if (e.url) lines.push(`URL:${e.url}`);
