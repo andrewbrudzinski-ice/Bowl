@@ -114,10 +114,10 @@ export async function playoffBracketAction(slug: string, seasonId: string, force
 
 // ---------- settings ----------
 export async function generalAction(slug: string, _: ActionState, fd: FormData) {
-  return run(async () => { const a = await requireActor(); await L.updateGeneral(getStore(), a, await lid(slug), { name: str(fd, "name"), description: str(fd, "description"), logoText: str(fd, "logoText"), accent: str(fd, "accent") }); return done(slug, "Saved."); });
+  return run(async () => { const a = await requireActor(); await L.updateGeneral(getStore(), a, await lid(slug), { name: str(fd, "name"), description: str(fd, "description"), logoText: str(fd, "logoText"), accent: str(fd, "accent"), startTime: str(fd, "startTime") }); return done(slug, "Saved."); });
 }
 export async function visibilityAction(slug: string, _: ActionState, fd: FormData) {
-  return run(async () => { const a = await requireActor(); await L.updateVisibility(getStore(), a, await lid(slug), str(fd, "visibility") as never); return done(slug, "Visibility updated. Previous share links stop working."); });
+  return run(async () => { const a = await requireActor(); await L.updateVisibility(getStore(), a, await lid(slug), str(fd, "visibility") as never, bool(fd, "searchListing")); return done(slug, "Visibility updated. Previous share links stop working."); });
 }
 export async function rotateTokenAction(slug: string, _: ActionState, __: FormData) {
   return run(async () => { const a = await requireActor(); await L.rotateShareToken(getStore(), a, await lid(slug)); return done(slug, "New private link generated. The old one no longer works."); });

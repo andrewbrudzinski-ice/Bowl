@@ -189,6 +189,8 @@ export interface League {
   homepage: ModuleSetting[];
   awards: AwardsConfig;
   isDemo: boolean;
+  /** Start time and search listing. Absent on leagues saved before these existed. */
+  settings?: { startTime?: string | null; searchListing?: boolean };
   /** Notification dedupe etc. */
   archivedAt: string | null;
 }

@@ -7,10 +7,12 @@ import { acceptInvitation } from "@/server/services/leagues";
 import { markNotificationsRead, updatePrefs, updateProfile } from "@/server/services/content";
 import { appUrl, sendMail } from "@/server/mailer";
 import { SESSION_COOKIE, clearSessionCookie, requireActor, setSessionCookie } from "@/server/session";
+import { clientKey, limit } from "@/server/ratelimit";
 import { run, safeNext, str, bool, type ActionState } from "./util";
 
 export async function registerAction(_: ActionState, fd: FormData) {
   return run(async () => {
+    limit(`register:${await clientKey()}`, 8, 60 * 60_000, "Too many accounts were created from this connection. Please try again later.");
     const { token } = await registerUser(getStore(), { email: str(fd, "email"), name: str(fd, "name"), password: String(fd.get("password") ?? "") });
     await setSessionCookie(token);
     redirect(safeNext(str(fd, "next"), "/"));
@@ -19,6 +21,7 @@ export async function registerAction(_: ActionState, fd: FormData) {
 
 export async function loginAction(_: ActionState, fd: FormData) {
   return run(async () => {
+    limit(`login:${await clientKey()}`, 30, 15 * 60_000, "Too many sign-in attempts from this connection. Please wait a few minutes.");
     const { token } = await loginWithLockout(getStore(), str(fd, "email"), String(fd.get("password") ?? ""));
     await setSessionCookie(token);
     redirect(safeNext(str(fd, "next"), "/"));
@@ -34,10 +37,12 @@ export async function logoutAction() {
 
 export async function forgotAction(_: ActionState, fd: FormData) {
   return run(async () => {
+    limit(`forgot:${await clientKey()}`, 8, 60 * 60_000);
+    limit(`forgot-email:${str(fd, "email").toLowerCase()}`, 3, 60 * 60_000, "A reset link was already requested for that email a moment ago. Check your inbox (and spam), or try again in an hour.");
     const res = await requestPasswordReset(getStore(), str(fd, "email"));
     if (res) await sendMail({ to: res.user.email, subject: "Reset your Sweeper password", text: `Use this link within 60 minutes to choose a new password:\n\n${appUrl(`/reset/${res.token}`)}\n\nIf you didn't ask for this, ignore this email.` });
     // Identical response whether or not the account exists.
-    return { ok: true, message: "If an account exists for that email, a reset link is on its way. In development the link is printed in the server console." };
+    return { ok: true, message: "If an account exists for that email, a reset link is on its way. Check your spam folder if it doesn't arrive." + (process.env.EMAIL_PROVIDER === "resend" ? "" : " (Email is not set up on this site yet; the link is printed in the server log.)") };
   });
 }
 

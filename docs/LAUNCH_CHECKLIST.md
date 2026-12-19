@@ -49,3 +49,12 @@ Tick each item on the production site, not on your laptop.
 - [ ] Delete the dummy league(s) and any **demo data** (Manage league → More → Season → *Remove demo league*, or archive a test league).
 - [ ] Re-read the rules page as a bowler would. Post a welcome announcement.
 - [ ] Send invitations; confirm each person lands in the right role.
+
+## 11. Going public (a real domain)
+- [ ] `APP_URL` is the final `https://` address, `SESSION_SECRET` is long and random, and `CONTACT_EMAIL` is set (shown on `/privacy` and `/terms`).
+- [ ] Domain added in Vercel and the DNS records it asks for are in place; open the site over `https://` and sign in.
+- [ ] Email works: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` set, the sending domain verified in Resend (SPF/DKIM). Use *Forgot password* with a real address and confirm the email arrives.
+- [ ] Read `/privacy` and `/terms` once and edit `src/app/privacy/page.tsx` / `terms/page.tsx` so they match how you actually run the site (they are plain-language drafts, not legal advice).
+- [ ] `https://<domain>/robots.txt` closes admin/private routes and `/sitemap.xml` loads. League pages carry `noindex` unless a **public** league's owner ticks *Let search engines list this league* (Settings → Visibility & access); only those leagues appear in the sitemap.
+- [ ] Supabase: a paid plan or a plan to keep the project from pausing, daily backups on, the Data API off if nothing uses it, the RLS linter clean.
+- [ ] Sign-up, sign-in and password reset are rate-limited per connection (in-memory, per server instance), and sign-in locks an account after repeated failures.

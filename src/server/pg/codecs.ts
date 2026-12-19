@@ -106,6 +106,25 @@ const leagues = simple("leagues", "leagues", [
   ["visibility", "visibility"], ["share_token", "shareToken"], ["default_config", "defaultConfig", "json"], ["homepage", "homepage", "json"],
   ["awards_config", "awards", "json"], ["is_demo", "isDemo"], ["archived_at", "archivedAt", "ts"], ["created_by", "createdBy"], ["created_at", "createdAt", "ts"],
 ]);
+// League settings (start time, search listing) ride inside the awards_config json column, so they need no schema change.
+{
+  const base = leagues;
+  const awardsIdx = base.cols.indexOf("awards_config");
+  const baseTo = base.toRow;
+  const baseFrom = base.fromRow;
+  base.toRow = (r) => {
+    const row = baseTo(r);
+    row[awardsIdx] = json({ ...(r.awards ?? {}), __settings: r.settings ?? {} });
+    return row;
+  };
+  base.fromRow = (row) => {
+    const out = baseFrom(row);
+    const { __settings, ...awards } = (out.awards ?? {}) as Rec;
+    out.awards = awards;
+    out.settings = (__settings as Rec | undefined) ?? {};
+    return out;
+  };
+}
 
 const memberships = simple(
   "memberships",
